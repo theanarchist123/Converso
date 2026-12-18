@@ -253,7 +253,18 @@ MONGODB_URI=your_mongodb_connection_string
 # AI APIs (choose one or both)
 OPENAI_API_KEY=your_openai_key
 GEMINI_API_KEY=your_gemini_key
+
+# Vapi voice lessons (public web key, not a private API key)
+NEXT_PUBLIC_VAPI_WEB_TOKEN=your_vapi_public_key
 ```
+
+Voice lessons send a complete transient tutor configuration on every start, continue, and repeat.
+In Vapi, use a public key that permits transient assistants and is not limited to saved assistant IDs.
+Configure the OpenAI, Deepgram, and ElevenLabs providers used by the tutor in the same Vapi organization.
+The app does not use `NEXT_PUBLIC_VAPI_ASSISTANT_ID` or a saved dashboard assistant's prompt.
+Set `NEXT_PUBLIC_VAPI_WEB_TOKEN` in Vercel's production environment and redeploy after changing it.
+
+Run `npm test` to check lesson startup, continuation, repetition, and connection failure handling without making paid voice calls.
 
 ### **3. Run Development Server**
 ```bash

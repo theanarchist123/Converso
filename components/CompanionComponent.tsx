@@ -334,6 +334,7 @@ const CompanionComponent = ({
     style, voice, duration, continueFromSession = false
 }: CompanionComponentProps) => {
     const [callStatus, setCallStatus] = useState<CallStatus>(CallStatus.INACTIVE);
+    const [callError, setCallError] = useState<string | null>(null);
     const [isSpeaking, setIsSpeaking] = useState(false);
     const [isMuted, setIsMuted] = useState(false);
     const [messages, setMessages] = useState<SavedMessage[]>([]);
@@ -474,6 +475,7 @@ const CompanionComponent = ({
                 }
             } else {
                 setCallStatus(CallStatus.INACTIVE);
+                setCallError('Unable to connect to your tutor. Please try again.');
             }
         };
 
@@ -500,51 +502,31 @@ const CompanionComponent = ({
         setIsMuted(!muted);
     };
 
-    const handleCall = async () => {
+    const startSession = async (previousMessages: SavedMessage[] = []) => {
         setCallStatus(CallStatus.CONNECTING);
-        const previousMessages = continueFromSession && hasPreviousSession ? messages : [];
-        if (!continueFromSession || !hasPreviousSession) setMessages([]);
+        setCallError(null);
+        setLiveTranscript('');
+        if (previousMessages.length === 0) setMessages([]);
         try {
-            const assistantId = process.env.NEXT_PUBLIC_VAPI_ASSISTANT_ID || "a3a53255-c933-4c98-8739-b151a3270781";
-            let overrides: any = {
-                variableValues: { subject, topic, style }
-            };
-
-            if (previousMessages.length > 0 && continueFromSession) {
-                const ctx = previousMessages.slice(-10)
-                    .map(m => `${m.role === 'user' ? 'Student' : 'Tutor'}: ${m.content}`).join('\n');
-
-                overrides.firstMessage = "Welcome back! Let's continue our session about {{topic}}.";
-                overrides.model = {
-                    provider: "openai",
-                    model: "gpt-4o",
-                    messages: [
-                        {
-                            role: "system",
-                            content: `You are a highly knowledgeable tutor teaching a real-time voice session with a student. Your goal is to teach the student about the topic and subject.\n\nImportant previous context from our last session:\n${ctx}\n\nReview this context and then smoothly continue the lesson where we left off.`
-                        }
-                    ]
-                };
-            }
-
-            await vapi.start(assistantId, overrides);
-        } catch {
+            // Supply the complete tutor config so saved dashboard personas and tools cannot leak into lessons.
+            const call = await vapi.start(configureAssistant(voice, style, duration, {
+                name, subject, topic, previousMessages,
+            }));
+            if (!call) throw new Error('Tutor call did not start');
+        } catch (error) {
+            console.error('Unable to start Converso tutor session', error);
             setCallStatus(CallStatus.INACTIVE);
+            setCallError('Unable to connect to your tutor. Please try again.');
         }
     };
+
+    const handleCall = () => startSession(continueFromSession && hasPreviousSession ? messages : []);
 
     const handleDisconnect = () => { setCallStatus(CallStatus.FINISHED); vapi.stop(); };
 
     const handleRepeat = async () => {
         vapi.stop();
-        setCallStatus(CallStatus.CONNECTING);
-        setMessages([]);
-        try {
-            const assistantId = process.env.NEXT_PUBLIC_VAPI_ASSISTANT_ID || "a3a53255-c933-4c98-8739-b151a3270781";
-            await vapi.start(assistantId, { variableValues: { subject, topic, style } });
-        } catch {
-            setCallStatus(CallStatus.INACTIVE);
-        }
+        await startSession();
     };
 
     const isActive = callStatus === CallStatus.ACTIVE;
@@ -619,6 +601,7 @@ const CompanionComponent = ({
                 )}
 
                 {/* Connecting dots */}
+                {callError && <p role="alert" className="text-red-300 text-sm text-center">{callError}</p>}
                 {isConnecting && (
                     <div className="flex items-center gap-3">
                         <div className="flex gap-1.5">
