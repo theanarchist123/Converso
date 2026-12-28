@@ -6,6 +6,7 @@
 docs/
 
 # Development files
+.next-dev/
 .vscode/
 .idea/
 *.log

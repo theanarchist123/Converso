@@ -19,13 +19,20 @@ const CompanionSession = async ({ params, searchParams }: CompanionSessionPagePr
     if (!user) redirect('/sign-in');
     if (!name) redirect('/companions')
 
+    const isDevelopment = process.env.NODE_ENV === 'development';
+    const classroomSetting = process.env.NEXT_PUBLIC_VISUAL_CLASSROOM_ENABLED;
+    const classroomEnabled = classroomSetting === 'true' || (isDevelopment && classroomSetting === undefined);
+
     return (
         <CompanionComponent
+            key={id}
             {...companion}
             companionId={id}
             userName={user.firstName!}
             userImage={user.imageUrl!}
             continueFromSession={continueSession === 'true'}
+            classroomEnabled={classroomEnabled}
+            initialMode={classroomEnabled && isDevelopment ? 'classroom' : 'voice'}
         />
     )
 }

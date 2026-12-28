@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
-const nextConfig: NextConfig = {
+const nextConfig = (phase: string): NextConfig => ({
+  // Keep a production build from replacing webpack chunks used by the dev server.
+  distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
   typescript: {
     ignoreBuildErrors: true
   },
@@ -14,20 +17,9 @@ const nextConfig: NextConfig = {
     ]
   },
   webpack: (config) => {
-    // Suppress the specific "Failed to get source map" error for @daily-co 
-    // which Vapi uses internally and causes Invalid URL syntax in Webpack
-    config.ignoreWarnings = [
-      function ignoreSourcemapsloaderWarnings(warning: any) {
-        return (
-          warning.module &&
-          warning.module.resource &&
-          warning.module.resource.includes('@daily-co')
-        );
-      },
-      /Failed to parse source map/,
-    ];
+    config.ignoreWarnings = [/Failed to parse source map/];
     return config;
   }
-};
+});
 
 export default nextConfig;

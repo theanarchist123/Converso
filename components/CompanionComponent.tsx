@@ -1,13 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { cn, configureAssistant } from "@/lib/utils";
-import { vapi } from "@/lib/vapi.sdk";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { cn } from "@/lib/utils";
 import Image from "next/image";
 import { useRouter } from 'next/navigation';
-import { saveSessionTranscript, generateSessionRecap } from "@/lib/actions/session.actions";
-import type { SavedMessage, SessionRecap } from '@/types/messages';
+import { CallStatus, useTutorSession } from '@/hooks/useTutorSession';
+import type { SessionMode } from '@/lib/classroom/schemas';
 import SessionRecapModal from './SessionRecapModal';
+import SessionTranscript from './SessionTranscript';
+
+const VisualClassroom = dynamic(() => import('./classroom/VisualClassroom'), {
+    ssr: false,
+    loading: () => <p role="status" className="relative z-10 mx-auto pt-24 text-center text-white/75">Loading the lesson board…</p>,
+});
 
 interface CompanionComponentProps {
     companionId: string;
@@ -20,13 +26,8 @@ interface CompanionComponentProps {
     voice: string;
     duration: number;
     continueFromSession?: boolean;
-}
-
-enum CallStatus {
-    INACTIVE = 'INACTIVE',
-    CONNECTING = 'CONNECTING',
-    ACTIVE = 'ACTIVE',
-    FINISHED = 'FINISHED',
+    classroomEnabled?: boolean;
+    initialMode?: SessionMode;
 }
 
 // ═══════════════════════════════════════════════════════
@@ -331,207 +332,50 @@ function TimerPill({ timeRemaining, duration, accentColor }: { timeRemaining: nu
 // ═══════════════════════════════════════════════════════
 const CompanionComponent = ({
     companionId, subject, topic, name, userName, userImage,
-    style, voice, duration, continueFromSession = false
+    style, voice, duration, continueFromSession = false, classroomEnabled = false, initialMode = 'voice',
 }: CompanionComponentProps) => {
-    const [callStatus, setCallStatus] = useState<CallStatus>(CallStatus.INACTIVE);
-    const [callError, setCallError] = useState<string | null>(null);
-    const [isSpeaking, setIsSpeaking] = useState(false);
-    const [isMuted, setIsMuted] = useState(false);
-    const [messages, setMessages] = useState<SavedMessage[]>([]);
-    const [showRecapModal, setShowRecapModal] = useState(false);
-    const [currentRecap, setCurrentRecap] = useState<SessionRecap | null>(null);
-    const [isGeneratingRecap, setIsGeneratingRecap] = useState(false);
-    const [loadingPreviousSession, setLoadingPreviousSession] = useState(false);
-    const [hasPreviousSession, setHasPreviousSession] = useState(false);
-    const [timeRemaining, setTimeRemaining] = useState(duration * 60);
-    const [sessionStartTime, setSessionStartTime] = useState<number | null>(null);
+    const [mode, setMode] = useState<SessionMode>(initialMode);
     const [bubbles, setBubbles] = useState<Bubble[]>([]);
     const [transcriptOpen, setTranscriptOpen] = useState(false);
-    const [liveTranscript, setLiveTranscript] = useState<string>('');
-
-    const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
-    const transcriptRef = useRef<HTMLDivElement>(null);
-    const bubbleCleanupRef = useRef<NodeJS.Timeout | null>(null);
-
+    const bubbleCleanupRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const theme = getTheme(subject);
     const router = useRouter();
 
-    // Load previous session
-    useEffect(() => {
-        if (!continueFromSession) return;
-        setLoadingPreviousSession(true);
-        fetch(`/api/session/last?companionId=${companionId}`)
-            .then(r => r.json())
-            .then(data => {
-                if (data.hasHistory && data.messages?.length > 0) {
-                    setMessages(data.messages);
-                    setHasPreviousSession(true);
-                }
-            })
-            .catch(console.error)
-            .finally(() => setLoadingPreviousSession(false));
-    }, [companionId, continueFromSession]);
+    const onAssistantFinal = useCallback((text: string) => {
+        const keywords = extractKeywords(text);
+        setBubbles(previous => [
+            ...previous,
+            ...keywords.map((keyword, index) => ({
+                id: [Date.now(), index].join('-'),
+                text: keyword,
+                x: 20 + Math.random() * 60,
+            })),
+        ]);
+        if (bubbleCleanupRef.current) clearTimeout(bubbleCleanupRef.current);
+        bubbleCleanupRef.current = setTimeout(() => setBubbles([]), 4000);
+    }, []);
 
-    // Auto-scroll transcript
-    useEffect(() => {
-        setTimeout(() => {
-            transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight, behavior: 'smooth' });
-        }, 100);
-    }, [messages]);
+    const {
+        callStatus, callError, isSpeaking, isMuted, messages, recap, isGeneratingRecap,
+        loadingPreviousSession, hasPreviousSession, timeRemaining, liveTranscript, board,
+        startCall, endCall, toggleMicrophone, dismissRecap,
+    } = useTutorSession({ companionId, name, subject, topic, style, voice, duration, continueFromSession, onAssistantFinal });
 
-    // Session timer
-    useEffect(() => {
-        if (callStatus === CallStatus.ACTIVE) {
-            if (sessionStartTime === null) setSessionStartTime(Date.now());
-            timerIntervalRef.current = setInterval(() => {
-                setTimeRemaining(prev => {
-                    if (prev <= 1) {
-                        if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
-                        handleDisconnect();
-                        return 0;
-                    }
-                    return prev - 1;
-                });
-            }, 1000);
-        } else {
-            if (timerIntervalRef.current) { clearInterval(timerIntervalRef.current); timerIntervalRef.current = null; }
-            if (callStatus === CallStatus.FINISHED || callStatus === CallStatus.INACTIVE) {
-                setTimeRemaining(duration * 60);
-                setSessionStartTime(null);
-            }
-        }
-        return () => { if (timerIntervalRef.current) clearInterval(timerIntervalRef.current); };
-    }, [callStatus, duration]);
+    useEffect(() => () => {
+        if (bubbleCleanupRef.current) clearTimeout(bubbleCleanupRef.current);
+    }, []);
 
-    // VAPI event handlers
-    useEffect(() => {
-        const onCallStart = () => setCallStatus(CallStatus.ACTIVE);
-
-        const onCallEnd = async () => {
-            setCallStatus(CallStatus.FINISHED);
-            if (messages.length > 0) {
-                try {
-                    await saveSessionTranscript(companionId, messages);
-                    setIsGeneratingRecap(true);
-                    const recap = await generateSessionRecap(messages, name, subject, topic);
-                    setIsGeneratingRecap(false);
-                    if (recap) { setCurrentRecap(recap); setShowRecapModal(true); }
-                } catch {
-                    setIsGeneratingRecap(false);
-                }
-            }
-        };
-
-        const onMessage = (msg: { type: string; transcriptType: string; role: string; transcript: string }) => {
-            if (msg.type === 'transcript') {
-                if (msg.role === 'assistant' && msg.transcriptType === 'partial') {
-                    // Update live captions instantly with streaming partial text
-                    setLiveTranscript(msg.transcript);
-                } else if (msg.transcriptType === 'final') {
-                    const newMsg: SavedMessage = {
-                        role: msg.role === 'assistant' ? 'assistant' : 'user',
-                        content: msg.transcript,
-                    };
-                    setMessages(prev => [...prev, newMsg]);
-
-                    if (msg.role === 'assistant') {
-                        setLiveTranscript(msg.transcript);
-
-                        // Spawn keyword bubbles from AI messages
-                        const keywords = extractKeywords(msg.transcript);
-                        setBubbles(prev => [
-                            ...prev,
-                            ...keywords.map((kw, idx) => ({
-                                id: `${Date.now()}-${idx}`,
-                                text: kw,
-                                x: 20 + Math.random() * 60,
-                            })),
-                        ]);
-                        if (bubbleCleanupRef.current) clearTimeout(bubbleCleanupRef.current);
-                        bubbleCleanupRef.current = setTimeout(() => setBubbles([]), 4000);
-                    } else if (msg.role === 'user') {
-                        // User started talking, clear the previous AI subtitles so they aren't stuck on screen
-                        setLiveTranscript('');
-                    }
-                }
-            }
-        };
-
-        const onSpeechStart = () => setIsSpeaking(true);
-        const onSpeechEnd = () => setIsSpeaking(false);
-
-        const onError = (error: Error) => {
-            if (error.message?.includes('Meeting ended due to ejection')) {
-                setCallStatus(CallStatus.FINISHED);
-                if (messages.length > 0) {
-                    saveSessionTranscript(companionId, messages).catch(console.error);
-                    setIsGeneratingRecap(true);
-                    generateSessionRecap(messages, name, subject, topic)
-                        .then(recap => {
-                            setIsGeneratingRecap(false);
-                            if (recap) { setCurrentRecap(recap); setShowRecapModal(true); }
-                        })
-                        .catch(() => setIsGeneratingRecap(false));
-                }
-            } else {
-                setCallStatus(CallStatus.INACTIVE);
-                setCallError('Unable to connect to your tutor. Please try again.');
-            }
-        };
-
-        vapi.on('call-start', onCallStart);
-        vapi.on('call-end', onCallEnd);
-        vapi.on('message', onMessage);
-        vapi.on('error', onError);
-        vapi.on('speech-start', onSpeechStart);
-        vapi.on('speech-end', onSpeechEnd);
-
-        return () => {
-            vapi.off('call-start', onCallStart);
-            vapi.off('call-end', onCallEnd);
-            vapi.off('message', onMessage);
-            vapi.off('error', onError);
-            vapi.off('speech-start', onSpeechStart);
-            vapi.off('speech-end', onSpeechEnd);
-        };
-    }, [companionId, messages, name, subject, topic]);
-
-    const toggleMicrophone = () => {
-        const muted = vapi.isMuted();
-        vapi.setMuted(!muted);
-        setIsMuted(!muted);
-    };
-
-    const startSession = async (previousMessages: SavedMessage[] = []) => {
-        setCallStatus(CallStatus.CONNECTING);
-        setCallError(null);
-        setLiveTranscript('');
-        if (previousMessages.length === 0) setMessages([]);
-        try {
-            // Supply the complete tutor config so saved dashboard personas and tools cannot leak into lessons.
-            const call = await vapi.start(configureAssistant(voice, style, duration, {
-                name, subject, topic, previousMessages,
-            }));
-            if (!call) throw new Error('Tutor call did not start');
-        } catch (error) {
-            console.error('Unable to start Converso tutor session', error);
-            setCallStatus(CallStatus.INACTIVE);
-            setCallError('Unable to connect to your tutor. Please try again.');
-        }
-    };
-
-    const handleCall = () => startSession(continueFromSession && hasPreviousSession ? messages : []);
-
-    const handleDisconnect = () => { setCallStatus(CallStatus.FINISHED); vapi.stop(); };
-
-    const handleRepeat = async () => {
-        vapi.stop();
-        await startSession();
-    };
-
+    const visualMode = classroomEnabled && mode === 'classroom';
+    const sessionMode = visualMode ? 'classroom' : 'voice';
+    const handleCall = () => startCall(sessionMode, continueFromSession && hasPreviousSession ? messages : []);
+    const handleRepeat = () => startCall(sessionMode);
     const isActive = callStatus === CallStatus.ACTIVE;
     const isConnecting = callStatus === CallStatus.CONNECTING;
     const isFinished = callStatus === CallStatus.FINISHED;
+    const transcript = transcriptOpen ? (
+        <SessionTranscript messages={messages} tutorName={name} userName={userName} accent={theme.accent}
+            className={visualMode ? 'mt-4 max-h-80 border-t border-white/15 pt-4' : 'max-h-[50vh] p-4'} />
+    ) : null;
 
     // ─── Render ───────────────────────────────────────────────────────────
     return (
@@ -541,11 +385,15 @@ const CompanionComponent = ({
             <SubjectBackground subject={subject} />
 
             {/* ── Floating keyword bubbles (above bg, below content) ── */}
-            <FloatingKeywords bubbles={bubbles} accentColor={theme.accent} />
+            {!visualMode && <FloatingKeywords bubbles={bubbles} accentColor={theme.accent} />}
 
             {/* ── Back button ── */}
             <button
-                onClick={() => router.push('/companions')}
+                onClick={() => {
+                    endCall();
+                    router.push('/companions');
+                }}
+                aria-label="Back to companions"
                 className="fixed top-4 left-5 z-[10000] flex items-center gap-1.5 px-3 py-2 rounded-xl text-white/60 hover:text-white transition-all frosted-glass text-sm"
             >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -554,8 +402,45 @@ const CompanionComponent = ({
                 <span className="hidden sm:block">Back</span>
             </button>
 
-            {/* ── Main centred stage ── */}
-            <div className="relative z-10 flex flex-col items-center justify-center h-full px-4 pb-28 pt-16 gap-6">
+            {classroomEnabled && (
+                <div role="group" aria-label="Session mode"
+                    aria-describedby={isActive || isConnecting ? 'session-mode-help' : undefined}
+                    title={isActive || isConnecting ? 'End this call before switching modes.' : undefined}
+                    className="fixed right-4 top-4 z-[10000] flex gap-1 rounded-xl p-1 frosted-glass">
+                    {(isActive || isConnecting) && <p id="session-mode-help" className="sr-only">End this call before switching modes.</p>}
+                    <button type="button" aria-pressed={!visualMode} disabled={isActive || isConnecting}
+                        onClick={() => setMode('voice')}
+                        className="rounded-lg px-3 py-1.5 text-sm text-white/75 aria-pressed:bg-white/20 aria-pressed:text-white disabled:cursor-default">
+                        Voice Mode
+                    </button>
+                    <button type="button" aria-pressed={visualMode} disabled={isActive || isConnecting}
+                        onClick={() => setMode('classroom')}
+                        className="rounded-lg px-3 py-1.5 text-sm text-white/75 aria-pressed:bg-white/20 aria-pressed:text-white disabled:cursor-default">
+                        Visual Classroom
+                    </button>
+                </div>
+            )}
+
+            {visualMode ? (
+                <VisualClassroom
+                    name={name}
+                    subject={subject}
+                    topic={topic}
+                    accent={theme.accent}
+                    isSpeaking={isSpeaking}
+                    tutorStatus={isSpeaking ? 'Tutor is speaking' : isActive ? 'Listening' : isConnecting ? 'Connecting' : isFinished ? 'Session ended' : 'Ready to start'}
+                    caption={liveTranscript}
+                    captionPlaceholder={isActive ? 'Waiting for your tutor to speak.' : 'Captions appear during the call.'}
+                    callError={callError}
+                    board={board}
+                    transcript={transcript}
+                />
+            ) : null}
+
+            <div hidden={visualMode} className={cn(
+                'relative z-10 flex-col items-center justify-center h-full px-4 pb-28 pt-16 gap-6',
+                visualMode ? 'hidden' : 'flex',
+            )}>
 
                 {/* Topic pill */}
                 <div className="px-5 py-2 rounded-full text-xs font-bold tracking-widest uppercase" style={{
@@ -616,7 +501,7 @@ const CompanionComponent = ({
             </div>
 
             {/* ── User avatar pip (bottom-right, only when active) ── */}
-            {isActive && (
+            {isActive && !visualMode && (
                 <div className="fixed bottom-28 right-5 z-[9997] frosted-glass rounded-2xl flex items-center gap-2 px-3 py-2"
                     style={{ border: `1px solid ${theme.accent}33` }}>
                     <div className="relative">
@@ -646,6 +531,7 @@ const CompanionComponent = ({
 
                     {/* Mic toggle */}
                     <button onClick={toggleMicrophone} disabled={!isActive}
+                        aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
                         className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all disabled:opacity-30"
                         style={{
                             background: isMuted ? 'rgba(239,68,68,0.2)' : `${theme.accent}22`,
@@ -658,6 +544,7 @@ const CompanionComponent = ({
 
                     {/* Transcript toggle */}
                     <button onClick={() => setTranscriptOpen(v => !v)}
+                        aria-label="Transcript" aria-expanded={transcriptOpen}
                         className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all"
                         style={{
                             background: transcriptOpen ? `${theme.accent}33` : 'rgba(255,255,255,0.07)',
@@ -673,17 +560,17 @@ const CompanionComponent = ({
 
                     {/* Repeat (only finished) */}
                     {isFinished && (
-                        <button onClick={handleRepeat}
+                        <button onClick={handleRepeat} aria-label="Repeat"
                             className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all"
                             style={{ background: `${theme.accent}22`, border: `1px solid ${theme.accent}55`, color: 'white' }}>
-                            <Image src="/icons/repeat.svg" alt="repeat" width={18} height={18} />
+                            <Image src="/icons/repeat.svg" alt="" width={18} height={18} />
                             <span className="hidden sm:block">Repeat</span>
                         </button>
                     )}
 
                     {/* Main CTA */}
                     <button
-                        onClick={() => isActive ? handleDisconnect() : handleCall()}
+                        onClick={isActive ? endCall : handleCall}
                         disabled={loadingPreviousSession || isConnecting}
                         className={cn(
                             'px-5 py-2 rounded-xl font-bold text-sm text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed',
@@ -708,55 +595,9 @@ const CompanionComponent = ({
             {/* ══════════════════════════════════════════════
                 Transcript drawer (slides up from bottom)
             ══════════════════════════════════════════════ */}
-            {transcriptOpen && (
-                <div
-                    className="fixed inset-x-0 bottom-20 z-[9998] frosted-dark rounded-t-3xl max-h-[55vh] overflow-hidden flex flex-col"
-                    style={{ animationName: 'drawer-slide-up', animationDuration: '0.3s', animationFillMode: 'both' }}
-                >
-                    {/* Handle */}
-                    <div className="flex justify-center pt-3 pb-2">
-                        <div className="w-10 h-1 rounded-full bg-white/30" />
-                    </div>
-                    <div className="flex items-center justify-between px-5 pb-3 flex-shrink-0">
-                        <h3 className="text-white font-semibold text-sm tracking-wide">Live Transcript</h3>
-                        <span className="text-white/40 text-xs">{messages.length} messages</span>
-                    </div>
-
-                    {/* Messages */}
-                    <div ref={transcriptRef} className="overflow-y-auto flex-1 px-4 pb-4 space-y-3 no-scrollbar">
-                        {messages.length === 0 ? (
-                            <p className="text-white/30 text-sm text-center py-8">
-                                No messages yet. Start the session to see the conversation here.
-                            </p>
-                        ) : messages.map((msg, i) => {
-                            const isAI = msg.role === 'assistant';
-                            const label = isAI ? name.split(' ')[0].replace(/[.,]/g, '') : (userName || 'You');
-                            // Ensure key is unique
-                            const messageKey = `${msg.role}-${i}-${msg.content.substring(0, 10)}`;
-                            return (
-                                <div key={messageKey} className={cn('flex gap-2', !isAI && 'flex-row-reverse')}>
-                                    <div className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold mt-1"
-                                        style={{
-                                            background: isAI ? `${theme.accent}33` : 'rgba(255,255,255,0.15)',
-                                            color: isAI ? theme.accent : 'white',
-                                            border: `1px solid ${isAI ? `${theme.accent}55` : 'rgba(255,255,255,0.2)'}`,
-                                        }}>
-                                        {label[0]}
-                                    </div>
-                                    <div className="max-w-[80%] px-3 py-2 rounded-2xl text-xs leading-relaxed"
-                                        style={{
-                                            background: isAI ? `${theme.accent}15` : 'rgba(255,255,255,0.08)',
-                                            borderLeft: isAI ? `2px solid ${theme.accent}66` : undefined,
-                                            borderRight: !isAI ? '2px solid rgba(255,255,255,0.3)' : undefined,
-                                            color: 'rgba(255,255,255,0.85)',
-                                        }}>
-                                        <span className="block text-[10px] font-bold uppercase tracking-wide mb-0.5 opacity-60">{label}</span>
-                                        {msg.content}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
+            {!visualMode && transcript && (
+                <div className="fixed inset-x-0 bottom-20 z-[9998] mx-auto max-w-2xl overflow-hidden rounded-t-2xl border border-white/15 frosted-dark">
+                    {transcript}
                 </div>
             )}
 
@@ -774,9 +615,9 @@ const CompanionComponent = ({
 
             {/* ── Session recap modal ── */}
             <SessionRecapModal
-                isOpen={showRecapModal}
-                onClose={() => setShowRecapModal(false)}
-                recap={currentRecap}
+                isOpen={recap !== null}
+                onClose={dismissRecap}
+                recap={recap}
                 companionName={name}
                 subject={subject}
             />
