@@ -2,6 +2,8 @@
 
 import { useSignUp, useUser } from '@clerk/nextjs';
 import Image from 'next/image'
+import Voiceprint from '@/components/brand/Voiceprint'
+import Wordmark from '@/components/brand/Wordmark'
 import Link from 'next/link'
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -119,20 +121,20 @@ export default function Page() {
     };
 
     return (
-        <main className="flex min-h-screen items-center justify-center p-4">
-            <div className="w-full max-w-[460px] rounded-3xl border-2 p-8 shadow-sm">
-                <div className="mb-8 flex justify-center">
-                    <Image 
-                        src="/images/logo.svg" 
-                        alt="Converso" 
-                        width={50} 
-                        height={50}
-                    />
-                </div>
-
-                <div className="mb-8 text-center">
-                    <h1 className="mb-2 text-2xl font-bold">Create your account</h1>
-                    <p className="text-sm text-gray-600">Join Converso and start learning with AI companions</p>
+        <main className="grid min-h-[100svh] lg:grid-cols-2">
+            <aside className="sleeve !rounded-none flex flex-col gap-16 p-10 max-lg:hidden" style={{ '--c': '#ff6a3d' } as React.CSSProperties}>
+                <span aria-hidden="true" className="spin-slow pointer-events-none absolute -bottom-[22%] -right-[18%] w-[85%]">
+                    <Voiceprint seed="Create your account" className="block w-full" />
+                </span>
+                <Link href="/marketing" aria-label="Converso home"><Wordmark className="[&>svg>circle:first-child]:fill-white" /></Link>
+                <p className="font-wide relative max-w-[10ch] text-6xl leading-[0.95] xl:text-7xl">Learn it out loud.</p>
+            </aside>
+            <div className="flex items-center justify-center px-5 py-12">
+            <div className="w-full max-w-[420px]">
+                <div className="mb-8">
+                    <Link href="/marketing" aria-label="Converso home" className="mb-10 inline-block lg:hidden"><Wordmark /></Link>
+                    <h1 className="font-wide text-4xl">Create your account</h1>
+                    <p className="mt-2 text-muted-foreground">Make a tutor and start talking.</p>
                 </div>
 
                 <div className="space-y-4">
@@ -144,7 +146,7 @@ export default function Page() {
                                     redirectUrl: "/",
                                     redirectUrlComplete: "/"
                                 })}
-                                className="flex w-full items-center justify-center gap-2 rounded-lg border py-3 hover:bg-gray-50"
+                                className="btn btn-line w-full"
                             >
                                 <Image 
                                     src="/icons/google.svg" 
@@ -160,18 +162,18 @@ export default function Page() {
                                     <div className="w-full border-t"></div>
                                 </div>
                                 <div className="relative flex justify-center text-sm">
-                                    <span className="bg-white px-2 text-gray-500">or</span>
+                                    <span className="bg-background px-3 text-muted-foreground">or</span>
                                 </div>
                             </div>
 
                             {error && (
-                                <div className="mb-4 rounded-lg bg-red-50 p-4 text-sm text-red-500">
+                                <div className="notice mb-4">
                                     {error}
                                 </div>
                             )}
                             <form onSubmit={handleSubmit} className="space-y-4">
                                 <div>
-                                    <label className="mb-2 block text-sm text-gray-600">
+                                    <label className="field-label">
                                         Email Address
                                     </label>
                                     <input 
@@ -181,14 +183,14 @@ export default function Page() {
                                             setError('');
                                             setEmail(e.target.value);
                                         }}
-                                        className="w-full rounded-lg border p-3 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" 
+                                        className="field" 
                                         placeholder="Enter your email"
                                         required
                                     />
                                 </div>
 
                                 <div>
-                                    <label className="mb-2 block text-sm text-gray-600">
+                                    <label className="field-label">
                                         Password
                                     </label>
                                     <input 
@@ -198,7 +200,7 @@ export default function Page() {
                                             setError('');
                                             setPassword(e.target.value);
                                         }}
-                                        className="w-full rounded-lg border p-3 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" 
+                                        className="field" 
                                         placeholder="Create a password"
                                         required
                                     />
@@ -207,7 +209,7 @@ export default function Page() {
                                 <button 
                                     type="submit"
                                     disabled={isLoading || !email || !password}
-                                    className="w-full rounded-lg bg-[#ff5733] py-3 text-white hover:bg-[#ff5733]/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="btn btn-main w-full"
                                 >
                                     {isLoading ? 'Creating account...' : 'Sign up'}
                                 </button>
@@ -216,12 +218,12 @@ export default function Page() {
                     ) : (
                         <form onSubmit={verifyEmail} className="space-y-4">
                             {error && (
-                                <div className="mb-4 rounded-lg bg-red-50 p-4 text-sm text-red-500">
+                                <div className="notice mb-4">
                                     {error}
                                 </div>
                             )}
                             <div>
-                                <label className="mb-2 block text-sm text-gray-600">
+                                <label className="field-label">
                                     Verification Code
                                 </label>
                                 <input 
@@ -231,7 +233,7 @@ export default function Page() {
                                         setError('');
                                         setCode(e.target.value);
                                     }}
-                                    className="w-full rounded-lg border p-3 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" 
+                                    className="field" 
                                     placeholder="Enter verification code"
                                     required
                                 />
@@ -240,20 +242,21 @@ export default function Page() {
                             <button 
                                 type="submit"
                                 disabled={isLoading || !code}
-                                className="w-full rounded-lg bg-[#ff5733] py-3 text-white hover:bg-[#ff5733]/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="btn btn-main w-full"
                             >
                                 {isLoading ? 'Verifying...' : 'Verify Email'}
                             </button>
                         </form>
                     )}
 
-                    <p className="text-center text-sm text-gray-600">
+                    <p className="text-center text-muted-foreground">
                         Already have an account?{' '}
-                        <Link href="/sign-in" className="text-[#ff5733] hover:underline">
+                        <Link href="/sign-in" className="font-semibold text-foreground underline underline-offset-4">
                             Sign in
                         </Link>
                     </p>
                 </div>
+            </div>
             </div>
         </main>
     );

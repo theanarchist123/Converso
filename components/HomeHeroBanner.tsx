@@ -1,106 +1,57 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
-
-const cyclingPhrases = [
-    'Ready to learn something new today?',
-    'Your AI tutors are waiting for you.',
-    'Keep exploring — knowledge compounds.',
-    'Pick up right where you left off.',
-]
+import { Play } from 'lucide-react'
+import VoiceDisc from '@/components/brand/VoiceDisc'
+import { greetingName } from '@/lib/format'
+import { subjectLook } from '@/lib/subjects'
 
 interface HomeHeroBannerProps {
     firstName?: string | null
-    sessionCount: number
-    companionCount: number
-    subjectCount: number
+    latest?: { id: string; name: string; topic: string; subject: string; duration: number }
 }
 
-export default function HomeHeroBanner({ firstName, sessionCount, companionCount, subjectCount }: HomeHeroBannerProps) {
-    const [phraseIndex, setPhraseIndex] = useState(0)
-    const [fading, setFading] = useState(true)
+/** The greeting, with the last lesson cued up and ready to play. */
+export default function HomeHeroBanner({ firstName, latest }: HomeHeroBannerProps) {
+    // The server does not know the visitor's clock, so the time of day is filled in after mount.
+    const [greeting, setGreeting] = useState('Welcome back')
 
     useEffect(() => {
-        const interval = setInterval(() => {
-            setFading(false)
-            setTimeout(() => {
-                setPhraseIndex(i => (i + 1) % cyclingPhrases.length)
-                setFading(true)
-            }, 400)
-        }, 3500)
-        return () => clearInterval(interval)
+        const hour = new Date().getHours()
+        setGreeting(hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening')
     }, [])
 
-    const hour = new Date().getHours()
-    const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
-
-    const stats = [
-        { label: 'Sessions', value: sessionCount, icon: '🎯' },
-        { label: 'Companions', value: companionCount, icon: '🤖' },
-        { label: 'Subjects', value: subjectCount, icon: '📚' },
-    ]
+    const name = greetingName(firstName)
+    const look = subjectLook(latest?.subject)
 
     return (
-        <section className="home-hero">
-            {/* Decorative blobs */}
-            <div className="hero-blob hero-blob-1" />
-            <div className="hero-blob hero-blob-2" />
-            <div className="hero-blob hero-blob-3" />
-
-            <div className="relative z-10 flex flex-col gap-3 max-w-2xl">
-                <div className="flex items-center gap-2 mb-1">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/15 border border-primary/30 text-primary text-xs font-semibold tracking-wide">
-                        <span className="size-1.5 rounded-full bg-primary animate-pulse inline-block" />
-                        AI Learning Platform
-                    </span>
-                </div>
-
-                <h1 className="text-4xl font-extrabold text-foreground leading-tight">
-                    {greeting}{firstName ? `, ${firstName}` : ''}!{' '}
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-orange-400 to-yellow-400">
-                        👋
-                    </span>
+        <section className="grid items-center gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+            <div>
+                <h1 className="page-title">
+                    <span className="rise"><span>{greeting}{name ? ',' : '.'}</span></span>
+                    {name && <span className="rise"><span style={{ '--d': '0.08s' } as CSSProperties}>{name}.</span></span>}
                 </h1>
-
-                <p
-                    className="text-lg text-muted-foreground font-medium transition-opacity duration-400"
-                    style={{ opacity: fading ? 1 : 0 }}
-                >
-                    {cyclingPhrases[phraseIndex]}
-                </p>
-
-                <div className="flex items-center gap-3 mt-2">
-                    <Link
-                        href="/companions"
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white font-semibold text-sm hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/30 hover:-translate-y-0.5 transition-all duration-200"
-                    >
-                        <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                        </svg>
-                        Explore Companions
-                    </Link>
-                    <Link
-                        href="/my-journey"
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-card border border-border text-foreground font-semibold text-sm hover:bg-accent hover:-translate-y-0.5 transition-all duration-200"
-                    >
-                        My Journey
-                    </Link>
-                </div>
-            </div>
-
-            {/* Stats chips */}
-            <div className="relative z-10 flex flex-wrap gap-3 ml-auto max-lg:ml-0 mt-2">
-                {stats.map(stat => (
-                    <div key={stat.label} className="home-stat-chip">
-                        <span className="text-2xl">{stat.icon}</span>
-                        <div className="flex flex-col leading-none">
-                            <span className="text-xl font-extrabold text-foreground">{stat.value}</span>
-                            <span className="text-xs text-muted-foreground font-medium">{stat.label}</span>
+                {latest ? (
+                    <div className="settle mt-8" style={{ '--d': '0.25s' } as CSSProperties}>
+                        <p className="text-muted-foreground">Up next, with {latest.name}</p>
+                        <p className="font-wide mt-1 text-2xl sm:text-3xl" style={{ color: look.color }}>{latest.topic}</p>
+                        <div className="mt-6 flex flex-wrap gap-3">
+                            <Link href={`/companions/${latest.id}?continue=true`} className="btn btn-lg btn-main">
+                                <Play className="size-5" fill="currentColor" aria-hidden="true" />Continue lesson
+                            </Link>
+                            <Link href="/companions" className="btn btn-lg btn-line">Choose another</Link>
                         </div>
                     </div>
-                ))}
+                ) : (
+                    <div className="settle mt-8" style={{ '--d': '0.25s' } as CSSProperties}>
+                        <p className="max-w-[28rem] text-lg text-muted-foreground">Make your first tutor and have a conversation about something you want to understand.</p>
+                        <Link href="/companions/new" className="btn btn-lg btn-main mt-6">Make a companion</Link>
+                    </div>
+                )}
             </div>
+            <VoiceDisc seed={latest ? latest.name + latest.topic : 'converso'} subject={latest?.subject} tilt={0.85} idle={0.55}
+                className="mx-auto w-full max-w-[460px] max-lg:max-w-[300px]" />
         </section>
     )
 }

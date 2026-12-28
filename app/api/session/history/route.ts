@@ -19,7 +19,7 @@ export async function GET() {
                 companion_id,
                 messages,
                 created_at,
-                companions(name)
+                companions(name, subject)
             `)
             .eq("user_id", user.id)
             .order("created_at", { ascending: false });
@@ -35,6 +35,7 @@ export async function GET() {
             id: session.id,
             companion_id: session.companion_id,
             companion_name: (session.companions as any)?.name || 'Unknown Companion',
+            subject: (session.companions as any)?.subject || null,
             messages: session.messages || [],
             created_at: session.created_at
         }));

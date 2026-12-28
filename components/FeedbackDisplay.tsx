@@ -55,14 +55,14 @@ export default function FeedbackDisplay() {
 
   const getStatusBadge = (status: string) => {
     const statusStyles: { [key: string]: string } = {
-      'pending': 'bg-yellow-100 text-yellow-800',
-      'reviewed': 'bg-blue-100 text-blue-800',
-      'resolved': 'bg-green-100 text-green-800',
-      'closed': 'bg-gray-100 text-gray-800'
+      'pending': 'bg-[#ffc53d] text-[#17111d]',
+      'reviewed': 'bg-[#68b8ff] text-[#17111d]',
+      'resolved': 'bg-[#52d6a0] text-[#17111d]',
+      'closed': 'bg-secondary text-foreground'
     };
     
     return (
-      <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusStyles[status] || 'bg-gray-100 text-gray-800'}`}>
+      <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusStyles[status] || 'bg-secondary text-foreground'}`}>
         {status.charAt(0).toUpperCase() + status.slice(1)}
       </span>
     );
@@ -72,8 +72,8 @@ export default function FeedbackDisplay() {
     return (
       <div className="flex">
         {[1, 2, 3, 4, 5].map((star) => (
-          <span key={star} className={`text-sm ${star <= rating ? 'text-yellow-400' : 'text-gray-300'}`}>
-            ⭐
+          <span key={star} className={`text-sm ${star <= rating ? 'text-[#ffc53d]' : 'text-muted-foreground/40'}`}>
+            ★
           </span>
         ))}
       </div>
@@ -83,7 +83,7 @@ export default function FeedbackDisplay() {
   if (loading) {
     return (
       <div className="flex justify-center items-center py-8">
-        <div className="text-gray-600">Loading your feedback...</div>
+        <div className="text-muted-foreground">Loading your feedback...</div>
       </div>
     );
   }
@@ -91,13 +91,13 @@ export default function FeedbackDisplay() {
   return (
     <div className="max-w-4xl mx-auto">
       <div className="flex flex-col sm:flex-row gap-4 mb-6">
-        <h2 className="text-2xl font-bold text-gray-800">Your Feedback</h2>
+        <h2 className="section-title">Your Feedback</h2>
         
         <div className="flex gap-2 ml-auto">
           <select
             value={filter.type}
             onChange={(e) => setFilter({ ...filter, type: e.target.value })}
-            className="px-3 py-1 border border-gray-300 rounded-md text-sm"
+            className="field !w-auto"
           >
             <option value="">All Types</option>
             <option value="general">General</option>
@@ -109,7 +109,7 @@ export default function FeedbackDisplay() {
           <select
             value={filter.status}
             onChange={(e) => setFilter({ ...filter, status: e.target.value })}
-            className="px-3 py-1 border border-gray-300 rounded-md text-sm"
+            className="field !w-auto"
           >
             <option value="">All Status</option>
             <option value="pending">Pending</option>
@@ -121,37 +121,37 @@ export default function FeedbackDisplay() {
       </div>
 
       {feedback.length === 0 ? (
-        <div className="text-center py-8 text-gray-600">
+        <div className="text-center py-8 text-muted-foreground">
           <p>No feedback found.</p>
           <p className="text-sm mt-2">Your submitted feedback will appear here.</p>
         </div>
       ) : (
         <div className="space-y-4">
           {feedback.map((item) => (
-            <div key={item._id} className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+            <div key={item._id} className="bg-card border rounded-lg p-6">
               <div className="flex justify-between items-start mb-3">
                 <div className="flex items-center gap-3">
-                  <span className="text-sm font-medium text-blue-600">
+                  <span className="text-sm font-semibold text-primary">
                     {getTypeLabel(item.feedbackType)}
                   </span>
                   {getStatusBadge(item.status)}
                 </div>
-                <span className="text-sm text-gray-500">
+                <span className="text-sm text-muted-foreground">
                   {new Date(item.createdAt).toLocaleDateString()}
                 </span>
               </div>
               
-              <h3 className="text-lg font-semibold text-gray-800 mb-2">
+              <h3 className="text-lg font-semibold text-foreground mb-2">
                 {item.title}
               </h3>
               
-              <p className="text-gray-600 mb-3 leading-relaxed">
+              <p className="text-muted-foreground mb-3 leading-relaxed">
                 {item.description}
               </p>
               
               {item.rating && (
                 <div className="mb-3">
-                  <span className="text-sm text-gray-700 mr-2">Rating:</span>
+                  <span className="text-sm text-foreground mr-2">Rating:</span>
                   {renderStars(item.rating)}
                 </div>
               )}
@@ -161,7 +161,7 @@ export default function FeedbackDisplay() {
                   {item.tags.map((tag, index) => (
                     <span
                       key={index}
-                      className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded-full"
+                      className="px-2 py-1 bg-secondary text-foreground text-xs rounded-full"
                     >
                       #{tag}
                     </span>

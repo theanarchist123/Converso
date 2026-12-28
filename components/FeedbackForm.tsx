@@ -63,19 +63,17 @@ export default function FeedbackForm({ onSuccess, onCancel }: FeedbackFormProps)
   };
 
   return (
-    <div className="max-w-2xl mx-auto p-6 bg-white rounded-lg shadow-md">
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">Share Your Feedback</h2>
-      
+    <div>
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Feedback Type */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="field-label">
             Feedback Type
           </label>
           <select
             value={formData.feedbackType}
             onChange={(e) => setFormData({ ...formData, feedbackType: e.target.value as any })}
-            className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="field"
             required
           >
             <option value="general">General Feedback</option>
@@ -87,14 +85,14 @@ export default function FeedbackForm({ onSuccess, onCancel }: FeedbackFormProps)
 
         {/* Title */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="field-label">
             Title
           </label>
           <input
             type="text"
             value={formData.title}
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-            className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="field"
             placeholder="Brief summary of your feedback"
             maxLength={200}
             required
@@ -103,13 +101,13 @@ export default function FeedbackForm({ onSuccess, onCancel }: FeedbackFormProps)
 
         {/* Description */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="field-label">
             Description
           </label>
           <textarea
             value={formData.description}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-            className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 h-32 resize-none"
+            className="field"
             placeholder="Please provide detailed feedback..."
             maxLength={2000}
             required
@@ -119,7 +117,7 @@ export default function FeedbackForm({ onSuccess, onCancel }: FeedbackFormProps)
         {/* Rating (for session reviews) */}
         {formData.feedbackType === 'session_review' && (
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="field-label">
               Rating
             </label>
             <div className="flex space-x-2">
@@ -129,10 +127,10 @@ export default function FeedbackForm({ onSuccess, onCancel }: FeedbackFormProps)
                   type="button"
                   onClick={() => setFormData({ ...formData, rating: star })}
                   className={`text-2xl ${
-                    star <= formData.rating ? 'text-yellow-400' : 'text-gray-300'
-                  } hover:text-yellow-400 transition-colors`}
+                    star <= formData.rating ? 'text-[#ffc53d]' : 'text-muted-foreground/40'
+                  } hover:text-[#ffc53d] transition-colors`}
                 >
-                  ⭐
+                  ★
                 </button>
               ))}
             </div>
@@ -141,17 +139,17 @@ export default function FeedbackForm({ onSuccess, onCancel }: FeedbackFormProps)
 
         {/* Tags */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="field-label">
             Tags (optional)
           </label>
           <input
             type="text"
             value={formData.tags}
             onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-            className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="field"
             placeholder="ui, performance, mobile (comma-separated)"
           />
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-[0.95rem] text-muted-foreground mt-1">
             Separate multiple tags with commas
           </p>
         </div>
@@ -160,8 +158,8 @@ export default function FeedbackForm({ onSuccess, onCancel }: FeedbackFormProps)
         {submitMessage && (
           <div className={`p-3 rounded-md ${
             submitMessage.includes('Error') 
-              ? 'bg-red-50 text-red-700 border border-red-200' 
-              : 'bg-green-50 text-green-700 border border-green-200'
+              ? 'border border-destructive/50 bg-destructive/10' 
+              : 'border border-[#52d6a0]/50 bg-[#52d6a0]/10'
           }`}>
             {submitMessage}
           </div>
@@ -172,7 +170,7 @@ export default function FeedbackForm({ onSuccess, onCancel }: FeedbackFormProps)
           <button
             type="submit"
             disabled={isSubmitting}
-            className="flex-1 bg-blue-600 text-white py-3 px-6 rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="btn btn-main flex-1"
           >
             {isSubmitting ? 'Submitting...' : 'Submit Feedback'}
           </button>
@@ -181,7 +179,7 @@ export default function FeedbackForm({ onSuccess, onCancel }: FeedbackFormProps)
             <button
               type="button"
               onClick={onCancel}
-              className="px-6 py-3 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors"
+              className="btn btn-line"
             >
               Cancel
             </button>

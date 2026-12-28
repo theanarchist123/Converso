@@ -52,9 +52,10 @@ export default {
   				'3': 'hsl(var(--chart-3))',
   				'4': 'hsl(var(--chart-4))',
   				'5': 'hsl(var(--chart-5))'
-  			},
-  			cta: 'var(--cta)',
-  			'cta-gold': 'var(--cta-gold)'
+  			}
+  		},
+  		fontFamily: {
+  			mono: ['var(--font-code)', 'ui-monospace', 'Menlo', 'monospace']
   		},
   		borderRadius: {
   			lg: 'var(--radius)',

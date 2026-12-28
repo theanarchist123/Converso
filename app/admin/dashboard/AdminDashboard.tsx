@@ -726,7 +726,7 @@ export default function AdminDashboard() {
         </nav>
 
         {/* Main Content */}
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-black">
+        <main className="flex flex-col gap-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-black">
           {/* Error Message */}
           {error && (
             <div className={`mb-6 px-4 py-3 rounded-lg flex items-center ${

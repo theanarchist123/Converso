@@ -1,48 +1,34 @@
 'use client';
 
-import {usePathname, useRouter, useSearchParams} from "next/navigation";
-import {useEffect, useState} from "react";
-import Image from "next/image";
-import {formUrlQuery, removeKeysFromUrlQuery} from "@jsmastery/utils";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Search } from "lucide-react";
+import { formUrlQuery, removeKeysFromUrlQuery } from "@jsmastery/utils";
 
 const SearchInput = () => {
-    const pathname = usePathname();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const query = searchParams.get('topic') || '';
-
-    const [searchQuery, setSearchQuery] = useState('');
+    const current = searchParams.get('topic') || '';
+    const [query, setQuery] = useState(current);
 
     useEffect(() => {
-        const delayDebounceFn = setTimeout(() => {
-            if(searchQuery) {
-                const newUrl = formUrlQuery({
-                    params: searchParams.toString(),
-                    key: "topic",
-                    value: searchQuery,
-                });
+        if (query === current) return;
+        const timer = setTimeout(() => {
+            const params = searchParams.toString();
+            router.push(query
+                ? formUrlQuery({ params, key: "topic", value: query })
+                : removeKeysFromUrlQuery({ params, keysToRemove: ["topic"] }), { scroll: false });
+        }, 400);
+        return () => clearTimeout(timer);
+    }, [query, current, router, searchParams]);
 
-                router.push(newUrl, { scroll: false });
-            } else {
-                if(pathname === '/companions') {
-                    const newUrl = removeKeysFromUrlQuery({
-                        params: searchParams.toString(),
-                        keysToRemove: ["topic"],
-                    });
-
-                    router.push(newUrl, { scroll: false });
-                }
-            }
-        }, 500)
-    }, [searchQuery, router, searchParams, pathname]);    return (        <div className="relative border border-black rounded-lg items-center flex gap-2 px-2 h-[38px] w-[400px]">
-            <Image src="/icons/search.svg" alt="search" width={15} height={15} />
-            <input
-                placeholder="Search companions..."
-                className="outline-none w-full bg-transparent text-sm h-full"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-            />
-        </div>
+    return (
+        <label className="relative block w-full sm:w-[340px]">
+            <span className="sr-only">Search companions</span>
+            <Search className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <input type="search" placeholder="Search by name or topic" value={query}
+                onChange={e => setQuery(e.target.value)} className="field !rounded-full !pl-11" />
+        </label>
     )
 }
 export default SearchInput
