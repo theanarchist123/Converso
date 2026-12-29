@@ -28,6 +28,7 @@ function renderSession(t, { history, rejectCall = false, classroomEnabled = fals
     const recaps = [];
     const hooks = [];
     const vapi = new EventEmitter();
+    const sent = [];
     let hook = 0;
     let effects = [];
     const element = (type, props) => ({ type, props });
@@ -62,6 +63,7 @@ function renderSession(t, { history, rejectCall = false, classroomEnabled = fals
         'react/jsx-runtime': { jsx: element, jsxs: element },
         '@/lib/vapi.sdk': { vapi: Object.assign(vapi, {
             stop() {},
+            send(message) { sent.push(message); },
             async start(...args) {
                 calls.push(args);
                 if (rejectCall) throw new Error('Transient assistant denied');
@@ -92,7 +94,7 @@ function renderSession(t, { history, rejectCall = false, classroomEnabled = fals
     t.after(() => hooks.forEach(entry => entry?.cleanup?.()));
     render();
     return {
-        calls, saved, recaps, vapi, button, render,
+        calls, saved, recaps, sent, vapi, button, render,
         get board() { return findNodes(render(), node => node.type === 'VisualClassroom')[0]?.props.board; },
         async click(label) { return button(label).props.onClick(); },
     };
@@ -267,6 +269,26 @@ test('the coding tutor replaces the terminal program in the same call', async t 
     assert.equal(session.calls.length, 1);
 });
 
+test('a typed reply goes to the tutor and is saved with the transcript', async t => {
+    const session = renderSession(t);
+    const find = type => findNodes(session.render(), node => node.type === type)[0];
+    const type = text => {
+        find('input').props.onChange({ target: { value: text } });
+        find('form').props.onSubmit({ preventDefault() {} });
+    };
+
+    type('too early');
+    assert.equal(session.sent.length, 0);
+    await session.click('Start Session');
+    session.vapi.emit('call-start');
+    type('  It is half the rectangle  ');
+    assert.deepEqual(session.sent, [{ type: 'add-message', message: { role: 'user', content: 'It is half the rectangle' } }]);
+    assert.equal(find('input').props.value, '');
+    await session.click('End Session');
+    await new Promise(setImmediate);
+    assert.deepEqual(session.saved, [[props.companionId, [{ role: 'user', content: 'It is half the rectangle' }]]]);
+});
+
 test('the companion route opens the board by default in development and honors the rollout flag', async () => {
     const page = loadSource('app/(authenticated)/companions/[id]/page.tsx', {
         '@/lib/actions/companion.actions': { getCompanion: async () => ({ name: 'Sarthi' }) },
@@ -285,6 +307,8 @@ test('the companion route opens the board by default in development and honors t
         process.env[key] = 'false';
         assert.equal((await render()).props.classroomEnabled, false);
         process.env.NODE_ENV = 'production';
+        delete process.env[key];
+        assert.equal((await render()).props.classroomEnabled, true);
         process.env[key] = 'true';
         const { classroomEnabled, initialMode } = (await render()).props;
         assert.equal(classroomEnabled, true);

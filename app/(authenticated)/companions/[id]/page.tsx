@@ -21,7 +21,8 @@ const CompanionSession = async ({ params, searchParams }: CompanionSessionPagePr
 
     const isDevelopment = process.env.NODE_ENV === 'development';
     const classroomSetting = process.env.NEXT_PUBLIC_VISUAL_CLASSROOM_ENABLED;
-    const classroomEnabled = classroomSetting === 'true' || (isDevelopment && classroomSetting === undefined);
+    // On unless a deployment turns it off.
+    const classroomEnabled = classroomSetting !== 'false';
 
     return (
         <CompanionComponent

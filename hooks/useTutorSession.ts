@@ -274,6 +274,17 @@ export function useTutorSession({
         }
     }
 
+    /** A typed reply. Vapi sends no transcript for it, so it is recorded here. */
+    function sendText(text: string) {
+        const call = callRef.current;
+        const content = text.trim();
+        if (call?.status !== CallStatus.ACTIVE || !content) return false;
+        vapi.send({ type: 'add-message', message: { role: 'user', content } });
+        call.messages = [...call.messages, { role: 'user', content }];
+        setMessages(call.messages);
+        return true;
+    }
+
     function toggleMicrophone() {
         if (callRef.current?.status !== CallStatus.ACTIVE) return;
         const muted = !vapi.isMuted();
@@ -284,6 +295,6 @@ export function useTutorSession({
     return {
         callStatus, callError, isSpeaking, isMuted, messages, recap, isGeneratingRecap,
         loadingPreviousSession, hasPreviousSession, timeRemaining, liveTranscript, board,
-        startCall, endCall, toggleMicrophone, dismissRecap: () => setRecap(null),
+        startCall, endCall, toggleMicrophone, sendText, dismissRecap: () => setRecap(null),
     };
 }

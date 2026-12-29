@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
-import { ArrowLeft, MessageSquare, Mic, MicOff, Phone, PhoneOff, RotateCcw } from 'lucide-react';
+import { ArrowLeft, MessageSquare, Mic, MicOff, Phone, PhoneOff, RotateCcw, SendHorizontal } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { useRouter } from 'next/navigation';
 import { CallStatus, useTutorSession } from '@/hooks/useTutorSession';
@@ -65,6 +65,7 @@ const CompanionComponent = ({
     const [mode, setMode] = useState<SessionMode>(initialMode);
     const [bubbles, setBubbles] = useState<Bubble[]>([]);
     const [transcriptOpen, setTranscriptOpen] = useState(false);
+    const [draft, setDraft] = useState('');
     const bubbleCleanupRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const look = subjectLook(subject);
     const level = useRef<number | null>(null);
@@ -87,7 +88,7 @@ const CompanionComponent = ({
     const {
         callStatus, callError, isSpeaking, isMuted, messages, recap, isGeneratingRecap,
         loadingPreviousSession, hasPreviousSession, timeRemaining, liveTranscript, board,
-        startCall, endCall, toggleMicrophone, dismissRecap,
+        startCall, endCall, toggleMicrophone, sendText, dismissRecap,
     } = useTutorSession({ companionId, name, subject, topic, style, voice, duration, continueFromSession, onAssistantFinal });
 
     // The record follows the tutor's actual loudness while a call is live.
@@ -121,7 +122,7 @@ const CompanionComponent = ({
     const seconds = String(timeRemaining % 60).padStart(2, '0');
     const played = duration > 0 ? 1 - timeRemaining / (duration * 60) : 0;
     const words = liveTranscript.split(' ').filter(Boolean);
-    const control = 'btn border border-white/25 text-white hover:border-white max-sm:btn-icon';
+    const control = 'btn border border-white/25 text-white hover:border-white max-md:size-11 max-md:px-0';
 
     return (
         <div className="dark fixed inset-0 z-[60] overflow-hidden text-white transition-[background-color] duration-700 [color-scheme:dark]"
@@ -204,10 +205,10 @@ const CompanionComponent = ({
             </div>
 
             <div className="absolute inset-x-0 bottom-0 z-20 px-3 pb-4">
-                <div className="relative mx-auto flex max-w-2xl items-center justify-end gap-2 overflow-hidden rounded-full border border-white/15 bg-black/60 p-2">
+                <div className="relative mx-auto flex max-w-3xl items-center gap-2 overflow-hidden rounded-full border border-white/15 bg-black/60 p-2">
                     {isActive && (
                         <>
-                            <span className="mr-auto pl-3 font-mono text-lg tabular-nums" style={{ color: timeRemaining < 60 ? '#ff7a85' : undefined }}>
+                            <span className="pl-3 font-mono text-lg tabular-nums" style={{ color: timeRemaining < 60 ? '#ff7a85' : undefined }}>
                                 {minutes}:{seconds}
                             </span>
                             <span aria-hidden="true" className="absolute bottom-0 left-0 h-[3px] w-full origin-left transition-transform duration-1000 ease-linear"
@@ -215,24 +216,42 @@ const CompanionComponent = ({
                         </>
                     )}
 
+                    <form className="flex min-w-0 flex-1 items-center gap-1"
+                        onSubmit={event => {
+                            event.preventDefault();
+                            if (!sendText(draft)) return;
+                            setDraft('');
+                            setTranscriptOpen(true);
+                        }}>
+                        <input value={draft} onChange={event => setDraft(event.target.value)} disabled={!isActive}
+                            aria-label="Type a message" maxLength={1000} autoComplete="off"
+                            placeholder={isActive ? 'Type a reply' : 'Chat'}
+                            className="min-h-11 w-full min-w-0 rounded-full bg-transparent px-3 text-base text-white placeholder:text-white/55 focus:bg-white/10 focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed" />
+                        {draft.trim() && isActive && (
+                            <button type="submit" aria-label="Send message" className="btn btn-icon shrink-0 text-[#17111d]" style={{ background: look.color }}>
+                                <SendHorizontal className="size-4" aria-hidden="true" />
+                            </button>
+                        )}
+                    </form>
+
                     <button type="button" onClick={toggleMicrophone} disabled={!isActive}
                         aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
                         className={cn(control, isMuted && '!border-red-400 !text-red-300')}>
                         {isMuted ? <MicOff className="size-4" aria-hidden="true" /> : <Mic className="size-4" aria-hidden="true" />}
-                        <span className="max-sm:hidden">{isMuted ? 'Muted' : 'Mic On'}</span>
+                        <span className="max-md:hidden">{isMuted ? 'Muted' : 'Mic On'}</span>
                     </button>
 
                     <button type="button" onClick={() => setTranscriptOpen(v => !v)}
                         aria-label="Transcript" aria-expanded={transcriptOpen}
                         className={cn(control, transcriptOpen && '!border-white bg-white/15')}>
                         <MessageSquare className="size-4" aria-hidden="true" />
-                        <span className="max-sm:hidden">Transcript</span>
+                        <span className="max-md:hidden">Transcript</span>
                     </button>
 
                     {isFinished && (
                         <button type="button" onClick={handleRepeat} aria-label="Repeat" className={control}>
                             <RotateCcw className="size-4" aria-hidden="true" />
-                            <span className="max-sm:hidden">Repeat</span>
+                            <span className="max-md:hidden">Repeat</span>
                         </button>
                     )}
 
