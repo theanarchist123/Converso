@@ -150,12 +150,15 @@ test('keeps labels whole, on the board and clear of lines and each other', () =>
 });
 
 test('speaks maths notation in words', () => {
+    // Vapi uses RE2 and rejects the call with a 400 if any rule needs lookaround or backreferences.
+    for (const { regex } of spokenMathReplacements) assert.doesNotMatch(regex, /\(\?(?!:)|\\[1-9]/, regex);
     const say = text => spokenMathReplacements.reduce((said, { regex, value }) => said.replace(new RegExp(regex, 'g'), value), text).replace(/\s+/g, ' ').trim();
     for (const [written, spoken] of [
         ['the curve \\(y = x^2\\)', 'the curve y equals x squared'],
         ['from $x=0$ to $x=2$', 'from x equals 0 to x equals 2'],
         ['\\int_0^2 x^2 dx = \\frac{8}{3}', 'the integral from 0 to 2 of x squared dx equals 8 over 3'],
         ['\\int_{0}^{2} \\pi x^{4}', 'the integral from 0 to 2 of pi x to the power of 4'],
+        ['the area is x^2.', 'the area is x squared .'],
         ['e^x + x^20', 'e to the power of x plus x to the power of 20'],
         ['It costs $5 today, a well-known price.', 'It costs $5 today, a well-known price.'],
     ]) assert.equal(say(written), spoken);
