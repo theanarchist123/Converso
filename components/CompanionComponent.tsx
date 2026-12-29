@@ -88,7 +88,7 @@ const CompanionComponent = ({
     const {
         callStatus, callError, isSpeaking, isMuted, messages, recap, isGeneratingRecap,
         loadingPreviousSession, hasPreviousSession, timeRemaining, liveTranscript, board,
-        startCall, endCall, toggleMicrophone, sendText, dismissRecap,
+        startCall, endCall, toggleMicrophone, sendText, wipeBoard, dismissRecap,
     } = useTutorSession({ companionId, name, subject, topic, style, voice, duration, continueFromSession, onAssistantFinal });
 
     // The record follows the tutor's actual loudness while a call is live.
@@ -115,7 +115,7 @@ const CompanionComponent = ({
     const isFinished = callStatus === CallStatus.FINISHED;
     const transcript = transcriptOpen ? (
         <SessionTranscript messages={messages} tutorName={name} userName={userName} accent={look.color}
-            className={visualMode ? 'mt-4 max-h-80 border-t border-white/15 pt-4' : 'max-h-[50vh] p-4'} />
+            className={visualMode ? 'mt-4 flex-1 border-t border-white/15 pt-4' : 'max-h-[50vh] p-4'} />
     ) : null;
 
     const minutes = Math.floor(timeRemaining / 60);
@@ -165,6 +165,7 @@ const CompanionComponent = ({
                     captionPlaceholder={isActive ? 'Waiting for your tutor to speak.' : 'Captions appear during the call.'}
                     callError={callError}
                     board={board}
+                    onClear={wipeBoard}
                     transcript={transcript}
                 />
             ) : null}

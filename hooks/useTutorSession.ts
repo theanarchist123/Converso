@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { generateSessionRecap, getLastSessionTranscript, saveSessionTranscript } from '@/lib/actions/session.actions';
-import { applyClassroomMessage, createClassroomBoard, type ClassroomBoard } from '@/lib/classroom/board';
+import { applyClassroomMessage, clearBoard, createClassroomBoard, type ClassroomBoard } from '@/lib/classroom/board';
 import type { SessionMode } from '@/lib/classroom/schemas';
 import { configureAssistant } from '@/lib/utils';
 import { vapi } from '@/lib/vapi.sdk';
@@ -112,7 +112,7 @@ export function useTutorSession({
         const updated = applyClassroomMessage(call.board, message, {
             sessionId: call.classroomId,
             offsetMs,
-            kind: subject === 'coding' ? 'code' : 'formula',
+            coding: subject === 'coding',
         });
         if (updated === call.board) return;
         call.board = updated;
@@ -274,6 +274,13 @@ export function useTutorSession({
         }
     }
 
+    function wipeBoard() {
+        const call = callRef.current;
+        if (!call) return;
+        call.board = clearBoard(call.board);
+        setBoard(call.board);
+    }
+
     /** A typed reply. Vapi sends no transcript for it, so it is recorded here. */
     function sendText(text: string) {
         const call = callRef.current;
@@ -295,6 +302,6 @@ export function useTutorSession({
     return {
         callStatus, callError, isSpeaking, isMuted, messages, recap, isGeneratingRecap,
         loadingPreviousSession, hasPreviousSession, timeRemaining, liveTranscript, board,
-        startCall, endCall, toggleMicrophone, sendText, dismissRecap: () => setRecap(null),
+        startCall, endCall, toggleMicrophone, sendText, wipeBoard, dismissRecap: () => setRecap(null),
     };
 }

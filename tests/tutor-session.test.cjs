@@ -191,7 +191,7 @@ test('Classroom uses one allowlisted client tool and only applies active-call vi
     session.vapi.emit('message', formulaMessage('call-1'));
     session.vapi.emit('message', formulaMessage('call-1'));
     assert.equal(session.board.events.length, 1);
-    assert.equal(session.board.formulas[0].latex, '\\sqrt{9}=3');
+    assert.equal(session.board.elements[0].command.latex, '\\sqrt{9}=3');
 
     session.vapi.emit('message', transcript('The square root of nine is three.'));
     await session.click('End Session');
@@ -220,7 +220,7 @@ test('a call-start event before the SDK start promise resolves only admits the m
     session.vapi.emit('message', formulaMessage('new-call'));
     resolveStart({ id: 'new-call' });
     await start;
-    assert.deepEqual(session.board.formulas.map(formula => formula.latex), ['\\sqrt{9}=3']);
+    assert.deepEqual(session.board.elements.map(element => element.command.latex), ['\\sqrt{9}=3']);
 });
 
 test('starting in Classroom mode keeps the triangle formula on the board when the transcript opens', async t => {
@@ -234,7 +234,7 @@ test('starting in Classroom mode keeps the triangle formula on the board when th
     session.vapi.emit('message', transcript('Then divide by two.'));
     await session.click('Transcript');
     const [classroom] = findNodes(session.render(), node => node.type === 'VisualClassroom');
-    assert.equal(classroom.props.board.formulas[0].latex, 'A=\\frac{bh}{2}');
+    assert.equal(classroom.props.board.elements[0].command.latex, 'A=\\frac{bh}{2}');
     assert.deepEqual(classroom.props.transcript.props.messages.map(message => message.content), [
         'Multiply the base by the height.', 'Then divide by two.',
     ]);

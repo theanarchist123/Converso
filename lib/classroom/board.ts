@@ -1,16 +1,24 @@
 import { z } from 'zod';
-import { classroomUpdateSchema, type ClassroomCommand, type ClassroomEvent, type CodeCommand, type FormulaCommand } from './schemas';
+import { classroomUpdateSchema, type ClassroomCommand, type ClassroomEvent, type CodeCommand, type ElementCommand } from './schemas';
 import {
-    CLASSROOM_SCHEMA_VERSION, MAX_CLASSROOM_EVENTS, MAX_COMMANDS_PER_CALL,
-    MAX_COMMANDS_PER_SECOND, MAX_FORMULAS, MAX_TOOL_BYTES,
+    CLASSROOM_SCHEMA_VERSION, MAX_BOARD_ELEMENTS, MAX_CLASSROOM_EVENTS, MAX_COMMANDS_PER_CALL,
+    MAX_COMMANDS_PER_SECOND, MAX_TOOL_BYTES,
 } from './limits';
 import { CLASSROOM_TOOL_NAME } from './tool';
 
+export interface BoardElement {
+    /** Stays the same while an element is updated, so it can move. Drawing it again after an erase gives a new key. */
+    key: string;
+    command: ElementCommand;
+    /** Position within its tool call. Commands in one call are drawn one after another. */
+    order: number;
+}
+
 export interface ClassroomBoard {
-    formulas: FormulaCommand[];
+    elements: BoardElement[];
     program: { code: CodeCommand; eventId: string } | null;
     events: ClassroomEvent[];
-    status: 'empty' | 'ready' | 'invalid' | 'limit' | 'throttled';
+    status: 'empty' | 'ready' | 'invalid' | 'full' | 'limit' | 'throttled';
 }
 
 const toolMessageSchema = z.object({
@@ -30,7 +38,7 @@ const commandListSchema = z.object({ commands: z.unknown() });
 const encoder = new TextEncoder();
 
 export function createClassroomBoard(): ClassroomBoard {
-    return { formulas: [], program: null, events: [], status: 'empty' };
+    return { elements: [], program: null, events: [], status: 'empty' };
 }
 
 function parseCommands(args: unknown): ClassroomCommand[] | null {
@@ -50,23 +58,28 @@ function parseCommands(args: unknown): ClassroomCommand[] | null {
     return parsed.data.commands;
 }
 
-function applyClassroomEvent(board: ClassroomBoard, event: ClassroomEvent): ClassroomBoard {
+/** Wipes what is visible. The history stays, so a retried tool call cannot redraw it. */
+export function clearBoard(board: ClassroomBoard): ClassroomBoard {
+    return { ...board, elements: [], program: null, status: 'empty' };
+}
+
+function applyClassroomEvent(board: ClassroomBoard, event: ClassroomEvent, order: number): ClassroomBoard {
     const { command } = event;
     const updated: ClassroomBoard = { ...board, events: [...board.events, event], status: 'ready' };
-    if (command.kind === 'code') {
-        return { ...updated, program: { code: command, eventId: event.eventId } };
-    }
-    const formulas = [...board.formulas];
-    const index = formulas.findIndex(formula => formula.elementId === command.elementId);
-    if (index === -1) formulas.push(command);
-    else formulas[index] = command;
-    return { ...updated, formulas };
+    if (command.kind === 'code') return { ...updated, program: { code: command, eventId: event.eventId } };
+    if (command.kind === 'clear') return clearBoard(updated);
+    if (command.kind === 'erase') return { ...updated, elements: board.elements.filter(({ command: { elementId } }) => elementId !== command.elementId) };
+
+    const index = board.elements.findIndex(element => element.command.elementId === command.elementId);
+    const previous = board.elements[index];
+    const element = { key: previous?.command.kind === command.kind ? previous.key : event.eventId, command, order };
+    return { ...updated, elements: previous ? board.elements.map((entry, i) => (i === index ? element : entry)) : [...board.elements, element] };
 }
 
 export function applyClassroomMessage(
     board: ClassroomBoard,
     message: unknown,
-    { sessionId, offsetMs, kind = 'formula' }: { sessionId: string; offsetMs: number; kind?: ClassroomCommand['kind'] },
+    { sessionId, offsetMs, coding = false }: { sessionId: string; offsetMs: number; coding?: boolean },
 ): ClassroomBoard {
     const envelope = toolMessageSchema.safeParse(message);
     if (!envelope.success) return board;
@@ -86,13 +99,11 @@ export function applyClassroomMessage(
         if (next.events.some(event => event.toolCallId === id)) continue;
 
         const commands = parseCommands(call.arguments);
-        if (!commands || commands.some(command => command.kind !== kind) || (kind === 'code' && commands.length !== 1)) {
+        if (!commands || commands.some(command => (command.kind === 'code') !== coding) || (coding && commands.length !== 1)) {
             next = { ...next, status: 'invalid' };
             continue;
         }
-        const elementIds = new Set(next.formulas.map(formula => formula.elementId));
-        for (const command of commands) if (command.kind === 'formula') elementIds.add(command.elementId);
-        if (next.events.length + commands.length > MAX_CLASSROOM_EVENTS || elementIds.size > MAX_FORMULAS) {
+        if (next.events.length + commands.length > MAX_CLASSROOM_EVENTS) {
             next = { ...next, status: 'limit' };
             continue;
         }
@@ -102,18 +113,20 @@ export function applyClassroomMessage(
             continue;
         }
 
-        for (const command of commands) {
-            next = applyClassroomEvent(next, {
+        let drawn = next;
+        commands.forEach((command, order) => {
+            drawn = applyClassroomEvent(drawn, {
                 schemaVersion: CLASSROOM_SCHEMA_VERSION,
                 eventId: crypto.randomUUID(),
                 sessionId,
-                sequence: next.events.length + 1,
+                sequence: drawn.events.length + 1,
                 offsetMs,
                 source: 'assistant',
                 toolCallId: id,
                 command,
-            });
-        }
+            }, order);
+        });
+        next = drawn.elements.length > MAX_BOARD_ELEMENTS ? { ...next, status: 'full' } : drawn;
     }
     return next;
 }

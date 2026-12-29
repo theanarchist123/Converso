@@ -36,6 +36,7 @@ const terminalStatus = {
     empty: '',
     ready: '',
     invalid: 'The code update could not be displayed.',
+    full: '',
     limit: 'This session has reached its code update limit.',
     throttled: 'Updates arrived too quickly. Ask your tutor to show the program again.',
 };
@@ -44,7 +45,7 @@ export default function CodeTerminal({ program, status }: Pick<ClassroomBoard, '
     const code = program?.code;
     return (
         <section aria-labelledby="classroom-terminal"
-            className="min-h-[18rem] min-w-0 overflow-hidden rounded-2xl border border-emerald-100/15 bg-[#0a0f12] sm:min-h-[23rem]">
+            className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-[6px] border-[3px] border-white bg-[#0a0f12]">
             <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-white/10 bg-[#151e23] px-4 py-2">
                 <div className="flex min-w-0 items-center gap-3">
                     <span aria-hidden="true" className="font-mono text-emerald-300">&gt;_</span>
@@ -56,7 +57,7 @@ export default function CodeTerminal({ program, status }: Pick<ClassroomBoard, '
             {terminalStatus[status] && <p role="status" className="px-4 pt-3 text-sm text-amber-200">{terminalStatus[status]}</p>}
             {program ? (
                 <pre key={program.eventId} tabIndex={0} aria-label="Tutor’s source code"
-                    className="max-h-[62vh] overflow-auto px-4 py-4 font-mono text-sm leading-relaxed text-emerald-100 [tab-size:4] sm:px-5">
+                    className="min-h-0 flex-1 overflow-auto px-4 py-4 font-mono text-sm leading-relaxed text-emerald-100 [tab-size:4] sm:px-5">
                     <ProgramText source={program.code.source} />
                 </pre>
             ) : <p className="px-4 pt-4 font-mono text-sm text-slate-300">Ask your tutor to write a program.</p>}
