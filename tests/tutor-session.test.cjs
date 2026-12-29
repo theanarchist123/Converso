@@ -269,6 +269,19 @@ test('the coding tutor replaces the terminal program in the same call', async t 
     assert.equal(session.calls.length, 1);
 });
 
+test('the board waits for the voice, and clears when the student asks', async t => {
+    const session = renderSession(t, { classroomEnabled: true, initialMode: 'classroom', subject: 'maths' });
+    await session.click('Start Session');
+    session.vapi.emit('call-start');
+    session.vapi.emit('message', { type: 'voice-input', input: 'Let me finish this thought about limits before we go on.' });
+    session.vapi.emit('message', formulaMessage('call-1'));
+    assert.equal(session.board.elements.length, 0);
+    session.vapi.emit('message', transcript('Let me finish this thought about limits before we go on.'));
+    assert.equal(session.board.elements.length, 1);
+    session.vapi.emit('message', { ...transcript('Clear the board please.'), role: 'user' });
+    assert.equal(session.board.elements.length, 0);
+});
+
 test('a typed reply goes to the tutor and is saved with the transcript', async t => {
     const session = renderSession(t);
     const find = type => findNodes(session.render(), node => node.type === type)[0];

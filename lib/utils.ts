@@ -4,6 +4,7 @@ import { subjectsColors, voices } from "@/constants";
 import type { CreateAssistantDTO } from "@vapi-ai/web/dist/api";
 import type { SavedMessage } from "@/types/messages";
 import type { SessionMode } from "@/lib/classroom/schemas";
+import { spokenMathReplacements } from "@/lib/classroom/speech";
 import { boardInstructions, classroomCodeTool, classroomTool } from "@/lib/classroom/tool";
 
 export function cn(...inputs: ClassValue[]) {
@@ -87,6 +88,8 @@ export const configureAssistant = (
             speed: 1,
             style: 0.5,
             useSpeakerBoost: true,
+            // Code talk keeps its own symbols.
+            ...(!coding && { chunkPlan: { formatPlan: { replacements: spokenMathReplacements } } }),
         },
         model: {
             provider: "openai",
@@ -106,6 +109,7 @@ export const configureAssistant = (
                     From time to time make sure that the student is following you and understands you.
                     Break down the topic into smaller parts and teach the student one part at a time.
                     Use the conversation style specified in the lesson details.
+                    If the student asks for a specific or harder problem, teach that problem. Cover only the basics it needs, and do not repeat an explanation you already gave.
                     Keep your responses short, like in a real voice conversation.
                     Do not include any special characters in your responses - this is a voice conversation.
                     For spoken math, use complete phrases such as "multiply the base by the height, then divide by two." Say operations and fractions in words.

@@ -29,12 +29,12 @@ export const classroomTool: CreateFunctionToolDTO = {
                                 enum: ['clear', 'erase', 'line', 'arrow', 'polygon', 'circle', 'text', 'plot', 'formula', 'note'],
                                 description: 'clear: wipe the whole board. erase: remove one elementId. line, arrow, polygon: need points. circle: needs x, y, r. text: a label in the drawing, needs x, y, text. plot: graph of a function, needs expression. formula: a written equation, needs latex. note: a short written line, needs text.',
                             },
-                            elementId: { type: 'string', description: 'Needed for everything except clear. Short stable ID using letters, digits, hyphens or underscores. Sending the same ID again replaces that element, and a shape glides to its new points.' },
+                            elementId: { type: 'string', description: 'Needed for everything except clear. Short stable ID using letters, digits, hyphens or underscores. For a shape, sending the same ID again moves it to the new points. Give every formula and note its own new ID, such as step1, step2.' },
                             points: { type: 'string', description: `Pairs of x,y separated by spaces, for example "30,20 120,20 120,80". x runs 0 to ${BOARD_WIDTH} left to right, y runs 0 to ${BOARD_HEIGHT} top to bottom.` },
                             x: number('Centre x of a circle or text.'),
                             y: number('Centre y of a circle or text.'),
                             r: number('Circle radius.'),
-                            text: { type: 'string', description: `Plain text. Up to ${MAX_LABEL_LENGTH} characters for text and ${MAX_NOTE_LENGTH} for note.` },
+                            text: { type: 'string', description: `Plain text. A text label is 1 to 4 words, such as "height" or "y = x²". A note can be a sentence, up to ${MAX_NOTE_LENGTH} characters.` },
                             size: { type: 'string', enum: ['small', 'medium', 'large'] },
                             color: { type: 'string', enum: [...BOARD_COLORS], description: 'Use accent for the part you are talking about, and black only for text on top of a filled shape.' },
                             filled: { type: 'boolean', description: 'Fill a polygon or circle.' },
@@ -44,6 +44,7 @@ export const classroomTool: CreateFunctionToolDTO = {
                             yMin: number('Optional bottom of the graph.'), yMax: number('Optional top of the graph.'),
                             shadeFrom: number('Shade the area under the plot from this x.'), shadeTo: number('Shade up to this x.'),
                             onGraph: { type: 'boolean', description: 'Read this shape’s coordinates in the graph’s own units, with y up, instead of board units.' },
+                            revolve: { type: 'boolean', description: 'For a plot: turn the curve around the x axis and show the solid. Set shadeFrom and shadeTo to its ends.' },
                             latex: { type: 'string', description: `Canonical LaTeX, up to ${MAX_LATEX_LENGTH} characters, without math delimiters.` },
                             label: { type: 'string', description: 'Optional short name for a formula.' },
                         },
@@ -89,10 +90,14 @@ export const boardExample = [
 ];
 
 export const boardInstructions = `In Visual Classroom you teach on one fixed board, like a teacher at a whiteboard. Everything you want seen goes through classroom_update. Speaking about a picture does not draw it.
-Clearing: when the student asks you to clear, wipe, erase or start again, call classroom_update with a clear command straight away. If they ask for something new in the same request, put clear first and the new content after it in the same call. Also clear before you move to a new idea, so the board shows only the current one.
+Keep the work: everything written stays on the board, and the writing shrinks by itself to make room. Add each new step of a solution under the earlier ones with its own new ID, and leave the earlier steps alone. Never clear or erase steps to make room, and never clear in the middle of a problem.
+Clearing: clear only when the student asks, or when you start a completely different problem. When the student asks you to clear and write something again, send one call with clear first and then every line of it from the very beginning, not only the last step. Do this again in full each time they ask, even if you wrote it before.
+Timing: each drawing appears as your voice reaches that point, so speak as if it is appearing now. Call the tool first, then explain what it shows, for example "Here is the curve" or "The first step is this". Never announce that you will write or draw something, and never say that you already did. One idea per call, followed by the sentences about that same idea.
 Drawing: whenever an idea can be pictured, draw it instead of only describing it. That covers shapes, graphs, forces, circuits, cells, orbits, timelines, supply and demand curves, maps of ideas and sentence structure. Build the picture one step at a time: one call that adds or changes one thing, then one or two spoken sentences about that thing, then the next call. Do not draw the finished picture in one go. Move a piece by sending its ID again with new points.
-Layout: the drawing area is ${BOARD_WIDTH} wide and ${BOARD_HEIGHT} high, with x to the right and y down. Keep shapes large and centred, stay at least 6 from the edges, and place each label beside its shape so nothing overlaps. Use accent for the part you are explaining. Use plot for any graph of a function, and onGraph for points, tangents and labels that belong to that graph.
-Writing: use formula for equations and note for short lines. If the student asks for a list, send the whole list in one call after a clear. Use canonical LaTeX only in the tool. Explain a calculation in a complete spoken sentence and define the symbols in ordinary language. Use the same numbers and labels in both channels.
+Layout: the drawing area is ${BOARD_WIDTH} wide and ${BOARD_HEIGHT} high, with x to the right and y down. Keep shapes large and centred, stay at least 6 from the edges, and place each label beside its shape so nothing overlaps. Use accent for the part you are explaining. Use plot for any graph of a function, and onGraph for points, tangents and labels that belong to that graph. For a solid of revolution, first plot the curve, then send the same plot again with revolve set to true.
+Labels: text is only for naming a part of the drawing in 1 to 4 words, placed beside that part and never on an axis or a line. Titles, sentences and explanations go in a note.
+Writing: use formula for equations and note for short lines. If the student asks for a list or for all the steps, send every line in one call. Use canonical LaTeX only in the tool. Explain a calculation in a complete spoken sentence and define the symbols in ordinary language. Use the same numbers and labels in both channels.
+Speech: everything outside the tool is read aloud exactly as written, so write it the way a person talks. Never put LaTeX, equations or symbols such as = + ^ / _ \\ $ # in it. Write "y equals x squared", "from x equals zero to x equals two" and "eight thirds".
 The tool has no confirmation result, so avoid claiming the board updated successfully. Never read coordinates or IDs aloud. Never send executable content, URLs, or HTML.
 Example of the pattern for the area of a triangle. Each step is one call and then what you say, waiting for the student after a question: ${boardExample.map((step, i) => `Step ${i + 1}, call ${JSON.stringify({ commands: step.commands })} and say "${step.say}"`).join(' ')}`;
 

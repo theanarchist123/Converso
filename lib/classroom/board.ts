@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { classroomUpdateSchema, type ClassroomCommand, type ClassroomEvent, type CodeCommand, type ElementCommand } from './schemas';
+import { classroomCommandSchema, type ClassroomCommand, type ClassroomEvent, type CodeCommand, type ElementCommand } from './schemas';
 import {
     CLASSROOM_SCHEMA_VERSION, MAX_BOARD_ELEMENTS, MAX_CLASSROOM_EVENTS, MAX_COMMANDS_PER_CALL,
     MAX_COMMANDS_PER_SECOND, MAX_TOOL_BYTES,
@@ -41,7 +41,8 @@ export function createClassroomBoard(): ClassroomBoard {
     return { elements: [], program: null, events: [], status: 'empty' };
 }
 
-function parseCommands(args: unknown): ClassroomCommand[] | null {
+/** Reads each command on its own, so one bad line never costs the student the rest of the board. */
+function parseCommands(args: unknown, coding: boolean): { commands: ClassroomCommand[]; skipped: boolean } | null {
     let payload = args;
     if (typeof args === 'string') {
         if (args.length > MAX_TOOL_BYTES || encoder.encode(args).byteLength > MAX_TOOL_BYTES) return null;
@@ -53,10 +54,16 @@ function parseCommands(args: unknown): ClassroomCommand[] | null {
     }
     const list = commandListSchema.safeParse(payload);
     if (!list.success || !Array.isArray(list.data.commands) || list.data.commands.length > MAX_COMMANDS_PER_CALL) return null;
-    const parsed = classroomUpdateSchema.safeParse(payload);
-    if (!parsed.success || encoder.encode(JSON.stringify(payload)).byteLength > MAX_TOOL_BYTES) return null;
-    return parsed.data.commands;
+    if (encoder.encode(JSON.stringify(payload)).byteLength > MAX_TOOL_BYTES) return null;
+    const commands = list.data.commands.flatMap(entry => {
+        const parsed = classroomCommandSchema.safeParse(entry);
+        return parsed.success && (parsed.data.kind === 'code') === coding ? [parsed.data] : [];
+    });
+    return { commands, skipped: commands.length < list.data.commands.length };
 }
+
+const isWritten = (command: ClassroomCommand) => command.kind === 'formula' || command.kind === 'note';
+const contentOf = (command: ElementCommand) => (command.kind === 'formula' ? command.latex : command.kind === 'note' ? command.text : '');
 
 /** Wipes what is visible. The history stays, so a retried tool call cannot redraw it. */
 export function clearBoard(board: ClassroomBoard): ClassroomBoard {
@@ -68,12 +75,17 @@ function applyClassroomEvent(board: ClassroomBoard, event: ClassroomEvent, order
     const updated: ClassroomBoard = { ...board, events: [...board.events, event], status: 'ready' };
     if (command.kind === 'code') return { ...updated, program: { code: command, eventId: event.eventId } };
     if (command.kind === 'clear') return clearBoard(updated);
-    if (command.kind === 'erase') return { ...updated, elements: board.elements.filter(({ command: { elementId } }) => elementId !== command.elementId) };
+    let index = -1;
+    board.elements.forEach((element, i) => { if (element.command.elementId === command.elementId) index = i; });
+    if (command.kind === 'erase') return { ...updated, elements: board.elements.filter((_, i) => i !== index) };
 
-    const index = board.elements.findIndex(element => element.command.elementId === command.elementId);
     const previous = board.elements[index];
-    const element = { key: previous?.command.kind === command.kind ? previous.key : event.eventId, command, order };
-    return { ...updated, elements: previous ? board.elements.map((entry, i) => (i === index ? element : entry)) : [...board.elements, element] };
+    const element = { key: event.eventId, command, order };
+    // Written steps are kept. A reused ID adds the next line under the last one, and only a repeat of the same line replaces it.
+    const next = !previous || (isWritten(command) && isWritten(previous.command) && contentOf(command) !== contentOf(previous.command));
+    if (next) return { ...updated, elements: [...board.elements, element] };
+    if (previous.command.kind === command.kind) element.key = previous.key;
+    return { ...updated, elements: board.elements.map((entry, i) => (i === index ? element : entry)) };
 }
 
 export function applyClassroomMessage(
@@ -98,11 +110,12 @@ export function applyClassroomMessage(
         const { id, function: call } = parsed.data;
         if (next.events.some(event => event.toolCallId === id)) continue;
 
-        const commands = parseCommands(call.arguments);
-        if (!commands || commands.some(command => (command.kind === 'code') !== coding) || (coding && commands.length !== 1)) {
+        const read = parseCommands(call.arguments, coding);
+        if (!read?.commands.length || (coding && read.commands.length !== 1)) {
             next = { ...next, status: 'invalid' };
             continue;
         }
+        const { commands, skipped } = read;
         if (next.events.length + commands.length > MAX_CLASSROOM_EVENTS) {
             next = { ...next, status: 'limit' };
             continue;
@@ -126,7 +139,7 @@ export function applyClassroomMessage(
                 command,
             }, order);
         });
-        next = drawn.elements.length > MAX_BOARD_ELEMENTS ? { ...next, status: 'full' } : drawn;
+        next = drawn.elements.length > MAX_BOARD_ELEMENTS ? { ...next, status: 'full' } : skipped ? { ...drawn, status: 'invalid' } : drawn;
     }
     return next;
 }

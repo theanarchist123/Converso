@@ -22,12 +22,19 @@ const points = z.preprocess(value => {
     return numbers.length % 2 ? null : numbers.flatMap((x, i) => (i % 2 ? [] : [[x, numbers[i + 1]]]));
 }, z.array(z.tuple([number, number])).min(2).max(MAX_POINTS));
 
+/** A single backslash in JSON turns "\\frac" into a form feed and "rac". Put those letters back, and drop math delimiters. */
+function repairLatex(value: unknown) {
+    if (typeof value !== 'string') return value;
+    return value.replace(/\f/g, '\\f').replace(/\t(?=[a-z])/g, '\\t').replace(/[\b]/g, '\\b').replace(/\r(?=[a-z])/g, '\\r')
+        .replace(/\n(?=(eq|abla|u|ot|e)\b)/g, '\\n').trim().replace(/^(\$\$?|\\\[|\\\()|(\$\$?|\\\]|\\\))$/g, '');
+}
+
 const formulaCommandSchema = z.object({
     kind: z.literal('formula'),
     elementId,
-    latex: z.string().max(MAX_LATEX_LENGTH).trim().min(1),
-    label: z.string().max(MAX_LABEL_LENGTH).trim().min(1).optional(),
-}).strict();
+    latex: z.preprocess(repairLatex, z.string().max(MAX_LATEX_LENGTH).trim().min(1)),
+    label: optional(z.string().max(MAX_LABEL_LENGTH).trim().min(1)),
+});
 
 const noteCommandSchema = z.object({ kind: z.literal('note'), elementId, text: z.string().max(MAX_NOTE_LENGTH).trim().min(1) });
 
@@ -45,7 +52,7 @@ const plotCommandSchema = z.object({
     kind: z.literal('plot'), elementId, color, dashed: flag,
     expression: z.string().refine(value => compileExpression(value) !== null, 'Unreadable expression'),
     xMin: optional(number), xMax: optional(number), yMin: optional(number), yMax: optional(number),
-    shadeFrom: optional(number), shadeTo: optional(number),
+    shadeFrom: optional(number), shadeTo: optional(number), revolve: flag,
 });
 const eraseCommandSchema = z.object({ kind: z.literal('erase'), elementId });
 const clearCommandSchema = z.object({ kind: z.literal('clear') });

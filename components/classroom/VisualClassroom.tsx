@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { Eraser } from 'lucide-react';
 import type { ClassroomBoard } from '@/lib/classroom/board';
 import { cn } from '@/lib/utils';
@@ -12,7 +12,7 @@ import 'katex/dist/katex.min.css';
 const boardStatus = {
     empty: '',
     ready: '',
-    invalid: 'The last drawing could not be shown. Ask your tutor to try it again.',
+    invalid: 'Part of the last drawing could not be shown. Ask your tutor to try it again.',
     full: 'The board is full. Clear it to make room.',
     limit: 'This lesson has used up its drawings. You can keep talking.',
     throttled: 'Too much arrived at once. Ask your tutor to show that again.',
@@ -44,9 +44,11 @@ function LessonBoard({ board, accent, onClear }: Pick<VisualClassroomProps, 'boa
         <section aria-label="Lesson board" className="relative h-full min-h-0 min-w-0 overflow-hidden rounded-[6px] border-[3px] border-white bg-[var(--board)]"
             style={{ '--board': '#120f0c', '--accent': accent } as CSSProperties}>
             {board.elements.length > 0 ? (
-                <div className={cn('grid size-full gap-4 p-4 sm:gap-6 sm:p-7', both && 'grid-rows-[minmax(0,1.7fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)] xl:grid-rows-1')}>
+                <div className={cn('grid size-full gap-4 p-4 sm:gap-6 sm:p-7', both && (written.length > 6 ? 'grid-rows-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] xl:grid-rows-1'
+                    : written.length > 3 ? 'grid-rows-[minmax(0,1.2fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-rows-1'
+                        : 'grid-rows-[minmax(0,1.7fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)] xl:grid-rows-1'))}>
                     {drawn.length > 0 && <div className="min-h-0 min-w-0"><BoardDrawing elements={drawn} accent={accent} /></div>}
-                    {written.length > 0 && <div className={cn('min-h-0 min-w-0', both && 'xl:pt-[12%]')}><BoardWriting elements={written} /></div>}
+                    {written.length > 0 && <div className={cn('min-h-0 min-w-0', both && written.length <= 3 && 'xl:pt-[12%]')}><BoardWriting elements={written} /></div>}
                 </div>
             ) : (
                 <p className="flex size-full items-center justify-center p-8 text-center text-lg text-white/65">
@@ -67,6 +69,13 @@ function LessonBoard({ board, accent, onClear }: Pick<VisualClassroomProps, 'boa
 export default function VisualClassroom({
     name, subject, topic, tutorStatus, caption, captionPlaceholder, callError, accent, isSpeaking, board, onClear, transcript,
 }: VisualClassroomProps) {
+    // Browsers fetch a typeface on first use and hide the text until it arrives. Fetch it before the first formula.
+    useEffect(() => {
+        for (const font of ['KaTeX_Main', 'italic 1em KaTeX_Math', 'KaTeX_Size1', 'KaTeX_Size2', 'KaTeX_Size3', 'KaTeX_AMS']) {
+            void document.fonts.load(font.includes(' ') ? font : `1em ${font}`).catch(() => {});
+        }
+    }, []);
+
     return (
         <section aria-label="Visual classroom" className="absolute inset-x-0 bottom-24 top-[4.5rem] z-10 px-4 text-white sm:px-6">
             <div className="mx-auto flex h-full max-w-[1500px] flex-col gap-4">

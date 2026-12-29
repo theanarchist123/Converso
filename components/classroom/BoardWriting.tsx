@@ -3,6 +3,7 @@
 import { memo, useLayoutEffect, useRef } from 'react';
 import type { BoardElement } from '@/lib/classroom/board';
 import { renderFormula } from '@/lib/classroom/formula';
+import { prettyText } from '@/lib/classroom/labels';
 import type { WrittenCommand } from '@/lib/classroom/schemas';
 
 export type WrittenElement = BoardElement & { command: WrittenCommand };
@@ -11,7 +12,7 @@ const LARGEST = 34;
 const SMALLEST = 11;
 
 const Line = memo(function Line({ command }: { command: WrittenCommand }) {
-    if (command.kind === 'note') return <p className="break-words font-semibold leading-snug">{command.text}</p>;
+    if (command.kind === 'note') return <p className="break-words font-semibold leading-snug">{prettyText(command.text)}</p>;
     const markup = renderFormula(command.latex);
     return (
         <>
@@ -44,6 +45,7 @@ export default function BoardWriting({ elements }: { elements: WrittenElement[] 
             // Nothing fits, so keep it readable and let the board scroll inside its frame.
             node.style.fontSize = '14px';
             node.style.columnCount = '1';
+            room.scrollTop = room.scrollHeight; // the newest step
         };
         fit();
         // The maths typeface can arrive after the first formula.

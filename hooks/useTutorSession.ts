@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { generateSessionRecap, getLastSessionTranscript, saveSessionTranscript } from '@/lib/actions/session.actions';
 import { applyClassroomMessage, clearBoard, createClassroomBoard, type ClassroomBoard } from '@/lib/classroom/board';
+import { asksToClear, createPacer } from '@/lib/classroom/pacing';
 import type { SessionMode } from '@/lib/classroom/schemas';
 import { configureAssistant } from '@/lib/utils';
 import { vapi } from '@/lib/vapi.sdk';
@@ -20,6 +21,7 @@ interface ClientMessage {
     role?: unknown;
     transcript?: unknown;
     transcriptType?: unknown;
+    input?: unknown;
 }
 
 interface TutorCall {
@@ -29,7 +31,9 @@ interface TutorCall {
     startedAt: number | null;
     messages: SavedMessage[];
     board: ClassroomBoard;
-    pendingVisuals: { message: ClientMessage; offsetMs: number }[];
+    pendingVisuals: ClientMessage[];
+    /** Holds visuals until the tutor's voice reaches them. */
+    pacer: ReturnType<typeof createPacer<ClientMessage>>;
 }
 
 interface TutorSessionOptions {
@@ -69,6 +73,7 @@ export function useTutorSession({
 
     const finish = useCallback((call: TutorCall) => {
         if (call.status === CallStatus.FINISHED) return;
+        call.pacer.flush();
         call.status = CallStatus.FINISHED;
         call.pendingVisuals = [];
         const isCurrent = () => callRef.current === call;
@@ -105,19 +110,26 @@ export function useTutorSession({
         }
     }, [finish]);
 
-    const showVisual = useCallback((call: TutorCall, message: ClientMessage, offsetMs: number) => {
+    const showVisual = useCallback((call: TutorCall, message: ClientMessage) => {
         const id = messageCallId(message);
         if (callRef.current !== call || call.status !== CallStatus.ACTIVE || !call.classroomId) return;
         if (id && id !== call.providerId) return;
         const updated = applyClassroomMessage(call.board, message, {
             sessionId: call.classroomId,
-            offsetMs,
+            offsetMs: Math.round(performance.now() - (call.startedAt ?? 0)),
             coding: subject === 'coding',
         });
         if (updated === call.board) return;
         call.board = updated;
         setBoard(updated);
     }, [subject]);
+
+    const wipe = useCallback((call: TutorCall) => {
+        // Drawings still waiting for the voice belong to the old board.
+        call.pacer.drop();
+        call.board = clearBoard(call.board);
+        if (callRef.current === call) setBoard(call.board);
+    }, []);
 
     useEffect(() => {
         if (!continueFromSession) return;
@@ -155,18 +167,27 @@ export function useTutorSession({
 
             if (message.type === 'tool-calls') {
                 if (!call.classroomId || call.status !== CallStatus.ACTIVE || call.startedAt === null) return;
-                const offsetMs = Math.round(performance.now() - call.startedAt);
                 if (!call.providerId) {
-                    if (call.pendingVisuals.length < 16) call.pendingVisuals.push({ message, offsetMs });
+                    if (call.pendingVisuals.length < 16) call.pendingVisuals.push(message);
                 } else {
-                    showVisual(call, message, offsetMs);
+                    call.pacer.push(message);
                 }
+                return;
+            }
+            if (message.type === 'voice-input' && typeof message.input === 'string') {
+                call.pacer.queue(message.input);
+                return;
+            }
+            if (message.type === 'user-interrupted') {
+                call.pacer.stopped();
                 return;
             }
 
             const { role, transcript, transcriptType } = message;
             if (message.type !== 'transcript' || typeof transcript !== 'string' || (role !== 'assistant' && role !== 'user')) return;
+            if (role === 'assistant') call.pacer.heard(transcript, transcriptType === 'final');
             if (transcriptType === 'final') {
+                if (role === 'user' && call.classroomId && asksToClear(transcript)) wipe(call);
                 call.messages = [...call.messages, { role, content: transcript }];
                 setMessages(call.messages);
                 setLiveTranscript(role === 'assistant' ? transcript : '');
@@ -177,9 +198,14 @@ export function useTutorSession({
         };
 
         const onSpeechStart = () => {
-            if (callRef.current?.status === CallStatus.ACTIVE) setIsSpeaking(true);
+            if (callRef.current?.status !== CallStatus.ACTIVE) return;
+            callRef.current.pacer.started();
+            setIsSpeaking(true);
         };
-        const onSpeechEnd = () => setIsSpeaking(false);
+        const onSpeechEnd = () => {
+            if (callRef.current?.status === CallStatus.ACTIVE) callRef.current.pacer.stopped();
+            setIsSpeaking(false);
+        };
         const onError = (error: Error) => {
             const call = callRef.current;
             if (!call || call.status === CallStatus.FINISHED) return;
@@ -213,7 +239,7 @@ export function useTutorSession({
                 if (!startingRef.current) vapi.stop();
             }
         };
-    }, [finish, onAssistantFinal, showVisual]);
+    }, [finish, onAssistantFinal, wipe]);
 
     useEffect(() => {
         const startedAt = callRef.current?.startedAt;
@@ -239,6 +265,7 @@ export function useTutorSession({
             messages: previousMessages,
             board: createClassroomBoard(),
             pendingVisuals: [],
+            pacer: createPacer<ClientMessage>(message => showVisual(call, message)),
         };
         callRef.current = call;
         startingRef.current = true;
@@ -261,7 +288,7 @@ export function useTutorSession({
             }
             if (!started) throw new Error('Tutor call did not start');
             call.providerId = started.id;
-            for (const { message, offsetMs } of call.pendingVisuals) showVisual(call, message, offsetMs);
+            for (const message of call.pendingVisuals) call.pacer.push(message);
             call.pendingVisuals = [];
         } catch (error) {
             if (callRef.current !== call || call.status === CallStatus.FINISHED) return;
@@ -275,10 +302,7 @@ export function useTutorSession({
     }
 
     function wipeBoard() {
-        const call = callRef.current;
-        if (!call) return;
-        call.board = clearBoard(call.board);
-        setBoard(call.board);
+        if (callRef.current) wipe(callRef.current);
     }
 
     /** A typed reply. Vapi sends no transcript for it, so it is recorded here. */
@@ -289,6 +313,7 @@ export function useTutorSession({
         vapi.send({ type: 'add-message', message: { role: 'user', content } });
         call.messages = [...call.messages, { role: 'user', content }];
         setMessages(call.messages);
+        if (call.classroomId && asksToClear(content)) wipe(call);
         return true;
     }
 
