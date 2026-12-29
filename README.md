@@ -1,429 +1,200 @@
-# 🎯 **Converso** - AI-Powered Learning Platform That Actually Works
-
 <div align="center">
 
+<a href="https://converso-50.vercel.app"><img src="docs/readme/hero.webp" alt="The Converso landing page: a person in headphones faces a giant record, and scrolling flies through it into a photograph for each subject" width="100%"></a>
 
+# Converso
 
-### *Your Personal AI Tutor That Learns With You*
+### Learn it out loud.
 
+A voice tutor that talks with you, listens when you interrupt, and draws on the board while it explains.
 
-[![Next.js](https://img.shields.io/badge/Next.js-15.x-000000?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://typescriptlang.org)
-[![MongoDB](https://img.shields.io/badge/MongoDB-4EA94B?style=for-the-badge&logo=mongodb&logoColor=white)](https://mongodb.com)
-[![Supabase](https://img.shields.io/badge/Supabase-181818?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com)
-[![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vercel.com)
+**[Try it live](https://converso-50.vercel.app)** &nbsp;·&nbsp; [See it teach](#see-it-teach) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Run it yourself](#run-it-yourself)
 
-**🌟 12,800+ Active Learners** • **⭐ 4.9/5 Rating** • **🌍 42+ Countries**
-
-[Get Started Free](#-quickstart) • [View Features](#-core-features) • [Live Demo](https://converso-50.vercel.app)
+![Next.js 15](https://img.shields.io/badge/Next.js_15-17111d?style=flat-square&logo=nextdotjs&logoColor=white)
+![React 19](https://img.shields.io/badge/React_19-17111d?style=flat-square&logo=react&logoColor=68b8ff)
+![TypeScript](https://img.shields.io/badge/TypeScript-17111d?style=flat-square&logo=typescript&logoColor=68b8ff)
+![Vapi](https://img.shields.io/badge/Vapi_voice-17111d?style=flat-square&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-17111d?style=flat-square&logo=supabase&logoColor=52d6a0)
 
 </div>
 
----
+<br>
 
-## 💡 **What is Converso?**
+Reading feels like understanding. Explaining it to someone is how you find out. So a Converso lesson is a conversation: you pick a topic, a tutor calls, and you do half the talking.
 
-**Converso** is the AI learning platform that students, professionals, and lifelong learners trust to **learn faster, retain longer, and achieve more**. 
+## See it teach
 
-Unlike traditional learning apps, Converso gives you:
-- ✅ **AI companions** trained for every subject (Math, Science, Languages, Business, and more)
-- ✅ **Real-time conversations** with instant feedback and explanations
-- ✅ **Automatic session recaps** so you never forget what you learned
-- ✅ **Progress tracking** that shows exactly where you're improving
-- ✅ **Bookmarked favorites** to quickly access your go-to tutors
-- ✅ **Full transcript history** - review every conversation, anytime
+<img src="docs/readme/board.webp" alt="The tutor explains the area of a triangle: a rectangle is drawn, cut along its diagonal, and the halves move apart as the formula appears" width="100%">
 
-**Think of it as having a genius tutor available 24/7, tailored to YOUR learning style.**
-
----
-
-## 🎯 **Why Choose Converso?**
+The tutor has a real whiteboard. It draws one step, says a sentence about it, then draws the next, and each drawing waits until the voice reaches it.
 
 <table>
 <tr>
-<td width="33%" align="center">
-
-### 🚀 **Learn 3x Faster**
-AI-powered explanations adapt to your pace. No more struggling alone with confusing textbooks.
-
-</td>
-<td width="33%" align="center">
-
-### 💰 **Save $1000s**
-Replace expensive tutors, courses, and study apps with one affordable platform.
-
-</td>
-<td width="33%" align="center">
-
-### 📈 **Track Your Growth**
-Visual analytics show your progress, streaks, and mastery levels in real-time.
-
-</td>
+<td width="50%"><img src="docs/readme/graph.webp" alt="A parabola with a tangent line and the area beneath it shaded"></td>
+<td width="50%"><img src="docs/readme/solid.webp" alt="A curve turned around the x axis into a solid, with the volume worked out beside it"></td>
+</tr>
+<tr>
+<td><b>Graphs</b> with axes, tangents and shaded areas</td>
+<td><b>Solids</b> made by spinning a curve, next to every step of the working</td>
 </tr>
 </table>
 
----
+Say "clear the board" and it clears. Ask for every step again and it writes them all. The writing shrinks to fit, so earlier steps stay where you can see them.
 
-## ✨ **Core Features** (What Users Love)
+## What you can do
 
-### 🤖 **1. AI Companion Library**
-Choose from **39+ specialized AI tutors**, each trained for specific subjects:
-- 📐 **Math Tutors** - Algebra, Calculus, Statistics
-- 🧪 **Science Tutors** - Physics, Chemistry, Biology
-- 🌍 **Language Tutors** - Spanish, French, Mandarin
-- 💼 **Business Tutors** - Finance, Marketing, Leadership
-- 🎨 **Creative Tutors** - Music Theory, Writing, Design
+| | |
+|---|---|
+| **Design your tutor** | Name it, choose the subject and exact topic, pick a voice, casual or formal, and how long you have. |
+| **Talk or type** | Interrupt whenever you like. If you can't speak, mute the mic and type your replies. |
+| **Watch it work** | Diagrams, graphs and formulas on the board. Coding lessons get a terminal with the full program instead. |
+| **Keep the lesson** | Every call saves a searchable transcript and writes a recap you can export as Markdown. |
+| **Pick up where you left off** | Continue a past lesson and the tutor remembers the recent conversation. |
 
-**How it works:**
-1. Browse companions by subject or topic
-2. Click to start a conversation
-3. Bookmark your favorites for quick access
+Six subjects: maths, science, coding, language, history and economics.
 
-![Companion Library](public/readme/companions.png)
+<img src="docs/readme/voice.webp" alt="Voice mode: a record whose grooves move with the tutor's voice" width="100%">
 
----
+<div align="center"><sub>Every tutor is a record. Its grooves are drawn from its name and topic, and they move with its voice.</sub></div>
 
-### 💬 **2. Real-Time AI Conversations**
-Have natural, flowing conversations with your AI tutor:
-- ✅ **Ask questions** - Get instant, personalized explanations
-- ✅ **Request examples** - See concepts applied to real-world scenarios
-- ✅ **Practice problems** - Work through exercises step-by-step
-- ✅ **Get feedback** - Receive corrections and encouragement in real-time
+## How it works
 
-**Voice support coming soon!** 🎤
-
-![AI Conversation](public/readme/conversations.png)
-
----
-
-### 📚 **3. Session Recaps & Transcript History**
-Never lose track of what you've learned:
-
-**Session Recaps:**
-- 🔄 **Auto-generated summaries** after every session
-- 📌 **Key takeaways** highlighted automatically
-- 🧠 **Spaced repetition prompts** to reinforce learning
-- 📥 **Downloadable notes** in Markdown or PDF
-
-**Full Transcript History:**
-- 🗂️ **Searchable archive** of all past conversations
-- 📅 **Filter by date, subject, or companion**
-- 🔍 **Keyword search** to find specific topics instantly
-- 💾 **Export transcripts** for offline review
-
-![Session History](public/readme/session-history.png)
-
----
-
-### 📊 **4. Advanced Progress Analytics**
-See your growth in stunning visual detail:
-
-**Dashboard Metrics:**
-- 📈 **Learning streaks** - Track your daily consistency
-- 🎯 **Mastery radar** - Visualize skill levels across subjects
-- ⏱️ **Session duration** - Monitor time spent learning
-- 🏆 **Achievements** - Unlock badges and milestones
-
-**Detailed Reports:**
-- Weekly progress summaries
-- Subject-specific performance breakdowns
-- Comparison with past performance
-- Personalized improvement suggestions
-
-![Analytics Dashboard](public/readme/analytics.png)
-
----
-
-### ⭐ **5. Bookmark Your Favorites**
-Build your personal tutor collection:
-- ⚡ **Quick access** to your most-used companions
-- 🔖 **Organize by subject** or learning goal
-- 📌 **Pin top tutors** to your dashboard
-- 🎨 **Custom collections** for different projects
-
----
-
-### 🔔 **6. Smart Notifications & Reminders**
-Stay on track without feeling overwhelmed:
-- 📅 **Study reminders** based on your goals
-- 🔄 **Spaced repetition alerts** for optimal retention
-- 🎉 **Achievement notifications** when you hit milestones
-- 📊 **Weekly progress summaries** via email
-
----
-
-### 💬 **7. Learning Logs & Feedback**
-Reflect on your journey and help the community:
-- 📝 **Private learning journal** - Document insights and breakthroughs
-- ⭐ **Rate companions** - Help others find the best tutors
-- 💡 **Share feedback** - Suggest improvements or new features
-- 🏅 **Contribute to the community** - Top contributors get recognition
-
-![Feedback System](public/readme/feedback.png)
-
----
-
-### 🎨 **8. Beautiful, Intuitive Interface**
-Learning should be enjoyable, not frustrating:
-- 🌓 **Dark/Light themes** - Easy on the eyes, day or night
-- 📱 **Mobile-responsive** - Learn on any device
-- ⚡ **Lightning-fast** - Instant page loads, no lag
-- ♿ **Accessible design** - WCAG 2.1 AA compliant
-
----
-
-## 🏗️ **Technical Architecture** (For the Tech-Savvy)
-
-### **Client-Side Excellence:**
 ```mermaid
-graph LR
-    A[User Interface] --> B[Real-Time Chat]
-    A --> C[Session History]
-    A --> D[Analytics Dashboard]
-    A --> E[Companion Library]
-    B --> F[AI Response Engine]
-    C --> G[MongoDB Storage]
-    D --> H[Supabase Analytics]
-    E --> I[Search & Filter]
+flowchart LR
+    You([You]) <-->|voice or text| Vapi
+    subgraph Vapi [Vapi call]
+        direction TB
+        STT[Deepgram<br>hears you] --> LLM[GPT-4o<br>teaches] --> TTS[ElevenLabs<br>speaks]
+    end
+    Vapi -->|board commands| Check[Validate<br>each command]
+    Check --> Pace[Wait for<br>the voice]
+    Pace --> Board[Whiteboard<br>or terminal]
+    Vapi -->|transcript| DB[(Supabase)]
+    DB --> Recap[Gemini<br>writes the recap]
 ```
 
-### **Tech Stack:**
+The interesting parts are small and live in [`lib/classroom`](lib/classroom):
 
-| **Layer** | **Technology** | **Why We Use It** |
-|-----------|----------------|-------------------|
-| **Frontend** | Next.js 15 + React 18 | Server-side rendering for speed, React for interactivity |
-| **Styling** | Tailwind CSS + shadcn/ui | Beautiful, customizable components in minutes |
-| **State Management** | React Hooks + Context | Simple, predictable state without bloat |
-| **Real-Time** | Supabase Realtime | WebSocket-based live updates |
-| **Data Fetching** | React Query | Smart caching, automatic retries |
-| **Authentication** | Clerk (users) + JWT (admin) | Secure, scalable, no password headaches |
-| **Database** | MongoDB Atlas + Supabase PostgreSQL | Flexible schema + relational data |
-| **AI** | OpenAI GPT-4 + Gemini | Best-in-class language models |
-| **Deployment** | Vercel Edge Network | Global CDN, <50ms response times |
-| **Analytics** | Custom dashboard + Mixpanel | Real-time insights without privacy invasion |
+- **The tutor never sends code to run.** It sends commands such as `polygon`, `plot` or `clear`. Each one is checked by a schema, and a bad one is skipped without losing the rest. Graphs use a small parser in [`expression.ts`](lib/classroom/expression.ts), never `eval`.
+- **Pictures wait for words.** A model thinks faster than it speaks. [`pacing.ts`](lib/classroom/pacing.ts) compares what was sent to the voice with what has been said, and releases each drawing at the right moment.
+- **Labels find their own space.** [`labels.ts`](lib/classroom/labels.ts) wraps long labels, keeps them on the board and moves them off lines.
+- **Maths is spoken in words.** [`speech.ts`](lib/classroom/speech.ts) turns `x^2` into "x squared" before it is read aloud.
 
----
+<details>
+<summary><b>Tech stack</b></summary>
+<br>
 
-## 📊 **By The Numbers**
+| Layer | Built with |
+|---|---|
+| App | Next.js 15 (App Router), React 19, TypeScript |
+| Interface | Tailwind CSS, Radix UI, Framer Motion, WebGL2 shaders, KaTeX |
+| Voice | Vapi, with Deepgram, GPT-4o and ElevenLabs |
+| Recaps and support chat | Google Gemini |
+| Accounts and plans | Clerk |
+| Lessons, transcripts, recaps | Supabase (PostgreSQL) |
+| Learning logs, feedback, admin analytics | MongoDB |
 
-<div align="center">
+</details>
 
-| Metric | Value | 
-|--------|-------|
-| 🧑‍🎓 **Active Learners** | 12,800+ |
-| ⭐ **Average Rating** | 4.9/5 |
-| 🌍 **Countries** | 42+ |
-| 💬 **Sessions/Day** | 92,000+ |
-| 📚 **AI Companions** | 39+ |
-| ⏱️ **Avg Response Time** | <500ms |
-| 📈 **User Retention (30d)** | 78% |
-| 🔄 **Daily Active Users** | 6,200+ |
+<details>
+<summary><b>Project layout</b></summary>
+<br>
 
-</div>
+```text
+app/
+  marketing/          the landing page
+  (authenticated)/    home, companions, lessons, history, recaps, journey
+  admin/              admin dashboard
+  api/                route handlers
+components/
+  marketing/          landing page scenes
+  classroom/          whiteboard and code terminal
+  brand/              the record and its voiceprint
+hooks/
+  useTutorSession.ts  runs a call from start to recap
+lib/classroom/        board commands, pacing, labels, tutor instructions
+database/             SQL setup scripts
+tests/                lesson and board tests
+```
 
----
+</details>
 
-## 🚀 **Quick Start** (3 Steps, 2 Minutes)
+## Run it yourself
 
-### **1. Clone & Install**
+You need Node.js 20 or newer, and accounts with [Clerk](https://clerk.com), [Supabase](https://supabase.com), [MongoDB](https://www.mongodb.com/atlas), [Vapi](https://vapi.ai) and [Google AI Studio](https://aistudio.google.com).
+
+**1. Install**
+
 ```bash
-git clone https://github.com/yourusername/converso.git
-cd converso
+git clone https://github.com/theanarchist123/Converso.git
+cd Converso
 npm install
 ```
 
-### **2. Configure Environment**
+**2. Add your keys**
+
 ```bash
 cp .env.example .env.local
 ```
 
-Add your API keys to `.env.local`:
-```env
-# Clerk Authentication
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_key
-CLERK_SECRET_KEY=your_clerk_secret
+| Variable | What it is for |
+|---|---|
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Sign-in and plans |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Companions, transcripts and recaps |
+| `NEXT_PUBLIC_VAPI_WEB_TOKEN` | Voice lessons. Use the **public** key |
+| `GEMINI_API_KEY` | Recaps and the support chat |
+| `MONGODB_URI` | Learning logs, feedback and admin data |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Admin sign-in |
+| `SUPABASE_SERVICE_ROLE_KEY` | Optional. Banning users from the admin area. Keep it secret |
 
-# Supabase
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_key
+**3. Create the tables**
 
-# MongoDB
-MONGODB_URI=your_mongodb_connection_string
+Run [`database/complete_database_setup.sql`](database/complete_database_setup.sql) in the Supabase SQL editor.
 
-# AI APIs (choose one or both)
-OPENAI_API_KEY=your_openai_key
-GEMINI_API_KEY=your_gemini_key
+**4. Start**
 
-# Vapi voice lessons (public web key, not a private API key)
-NEXT_PUBLIC_VAPI_WEB_TOKEN=your_vapi_public_key
-```
-
-Voice lessons send a complete transient tutor configuration on every start, continue, and repeat.
-In Vapi, use a public key that permits transient assistants and is not limited to saved assistant IDs.
-Configure the OpenAI, Deepgram, and ElevenLabs providers used by the tutor in the same Vapi organization.
-The app does not use `NEXT_PUBLIC_VAPI_ASSISTANT_ID` or a saved dashboard assistant's prompt.
-Set `NEXT_PUBLIC_VAPI_WEB_TOKEN` in Vercel's production environment and redeploy after changing it.
-
-Run `npm test` to check lesson startup, continuation, repetition, and connection failure handling without making paid voice calls.
-
-### **3. Run Development Server**
 ```bash
 npm run dev
 ```
 
-**🎉 That's it!** Open [http://localhost:3000](http://localhost:3000) and start learning.
+Open [localhost:3000](http://localhost:3000).
 
----
+> [!IMPORTANT]
+> Each call sends the whole tutor setup to Vapi, so your public key must allow **transient assistants**. Set up OpenAI, Deepgram and ElevenLabs in the same Vapi organisation. No saved assistant ID is needed.
 
-## 📸 **Screenshots & Demo**
+> [!NOTE]
+> Visual Classroom is on by default. Set `NEXT_PUBLIC_VISUAL_CLASSROOM_ENABLED=false` to hide it.
 
-<div align="center">
+### Tests
 
-### **Landing Page**
-![Landing Page](public/readme/landing.png)
+```bash
+npm test
+```
 
-### **Home Page**
-![Home Page](public/readme/home.png)
+They cover starting, continuing and ending lessons, every board command, and the timing between voice and drawings. No microphone or paid call is needed.
 
-### **Companion Selection**
-![Companions](public/readme/companions.png)
+### Deploy
 
-### **Live Conversation**
-![Chat Interface](public/readme/conversations.png)
-![Chat Interface](public/readme/conversations2.png)
+The live site runs on Vercel. There is also a [Docker guide](DOCKER_DEPLOYMENT.md) and a [CI/CD guide](CICD_SETUP.md).
 
-### **Session Recap**
-![Recap](public/readme/recap.png)
+## Good to know
 
-### **Analytics Dashboard**
-![Dashboard](public/readme/analytics.png)
+- Starting a lesson needs microphone permission, even if you plan to type.
+- The board is not saved after a call yet. The transcript and recap are.
+- The tutor is an AI and can be wrong. Check anything important.
 
-</div>
+## Credits
 
----
+Built by [theanarchist123](https://github.com/theanarchist123).
 
-## 🎯 **Use Cases**
+Landing page photographs from Unsplash by [Qiu MinFeng](https://unsplash.com/photos/XYi6_1YFMYo), [Jorgen Hendriksen](https://unsplash.com/photos/QaNVOvD1snk), [NASA](https://unsplash.com/photos/rTZW4f02zY8), [Alexandre Debiève](https://unsplash.com/photos/FO7JIlwjOtU), [Shai Pal](https://unsplash.com/photos/Iu4aaGvNrgs), [Guilherme Farinha](https://unsplash.com/photos/QsUif7GJ7qc) and [CHUTTERSNAP](https://unsplash.com/photos/kyCNGGKCvyw).
 
-### **👨‍🎓 Students**
-- Prepare for exams with personalized practice
-- Get homework help 24/7
-- Master difficult concepts at your own pace
-
-### **👩‍💼 Professionals**
-- Upskill for career advancement
-- Learn new technologies quickly
-- Prepare for certifications
-
-### **👴 Lifelong Learners**
-- Explore new subjects for fun
-- Stay mentally sharp
-- Learn at your own pace, no pressure
-
----
-
-## 🛣️ **Product Roadmap**
-
-### **Q1 2025** ✅
-- [x] Launch MVP with 20+ AI companions
-- [x] Session history & recaps
-- [x] Basic analytics dashboard
-- [x] Mobile-responsive design
-
-### **Q2 2025** 🚧
-- [ ] Voice conversations (text-to-speech + speech-to-text)
-- [ ] Video chat mode with screen sharing
-- [ ] Collaborative learning rooms (study with friends)
-- [ ] Mobile apps (iOS & Android)
-
-### **Q3 2025** 📅
-- [ ] Gamification: badges, leaderboards, XP system
-- [ ] Companion marketplace (create & sell custom tutors)
-- [ ] Integration with Google Classroom, Canvas, Moodle
-- [ ] Offline mode with sync
-
-### **Q4 2025** 🔮
-- [ ] AR/VR learning experiences
-- [ ] Multiplayer learning games
-- [ ] Enterprise plans for schools & universities
-- [ ] White-label solution for institutions
-
----
-
-## 💰 **Pricing** (Coming Soon)
-
-| Plan | Price | Features |
-|------|-------|----------|
-| **Free** | $0/mo | 5 sessions/day, 10 companions, basic analytics |
-| **Pro** | $19/mo | Unlimited sessions, all companions, advanced analytics, priority support |
-| **Team** | $49/mo | Everything in Pro + team collaboration, custom companions |
-| **Enterprise** | Custom | SSO, dedicated support, custom integrations, SLA |
-
-**🎁 Early adopters get 50% off for life!**
-
----
-
-## 🤝 **Contributing**
-
-We ❤️ contributions! Here's how you can help:
-
-1. **Report Bugs** - Open an issue with detailed steps to reproduce
-2. **Suggest Features** - Share your ideas in Discussions
-3. **Submit PRs** - Fix bugs, add features, improve docs
-4. **Spread the Word** - Star the repo, share on social media
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
----
-
-## 📄 **License**
-
-This project is licensed under the **MIT License** - see [LICENSE](LICENSE) for details.
-
----
-
-## 📬 **Contact & Support**
-
-- 🌐 **Website:** [converso-50.vercel.app](https://converso-50.vercel.app)
-- 📧 **Email:** support@converso.ai
-- 💬 **Discord:** [Join our community](https://discord.gg/converso)
-- 🐦 **Twitter:** [@ConversoAI](https://twitter.com/conversoai)
-- 💼 **LinkedIn:** [Converso](https://linkedin.com/company/converso)
-
-**Need help?** Check our [FAQ](docs/FAQ.md) or [open an issue](https://github.com/yourusername/converso/issues).
-
----
-
-## 🙏 **Acknowledgments**
-
-Built with ❤️ by **[Your Name](https://github.com/theanarchist123)**
-
-Special thanks to:
-- **OpenAI** for GPT-4
-- **Google** for Gemini
-- **Vercel** for hosting
-- **Clerk** for authentication
-- **Supabase** for real-time infrastructure
-- **MongoDB** for flexible data storage
-- **shadcn** for beautiful UI components
-
----
-
-## ⭐ **Star History**
-
-[![Star History Chart](https://api.star-history.com/svg?repos=yourusername/converso&type=Date)](https://star-history.com/#yourusername/converso&Date)
-
----
+<br>
 
 <div align="center">
 
-### **🚀 Start Learning Smarter Today**
+### What do you want to understand?
 
-[**Try Converso Free →**](https://converso-50.vercel.app/sign-up)
-
-**Made with 💜 by learners, for learners**
-
----
-
-![Footer Banner](public/readme/footer-banner.png)
+**[Start a lesson](https://converso-50.vercel.app/sign-up)**
 
 </div>
